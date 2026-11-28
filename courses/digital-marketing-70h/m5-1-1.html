@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有人自己打字來找的時候，他會看到什麼？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 數位行銷 70h 共學講義模板。外觀沿用線上講義（m3-1-environment.html、assets/lesson-rewrite.css、assets/prompt-copy.css）的冷色版面；
+   定稿沒有 class，正文一律用元素與 data-kind 選擇器。 */
+:root{
+  --c-bg:#f7fafc;--c-surface:#e4ecf3;--c-card:#ffffff;--c-border:#d2dce6;--c-border-soft:#e8eef4;
+  --c-text:#2b3d4c;--c-muted:#586c80;--c-faint:#5d7083;--c-a2:#147685;--c-a2-dark:#0f5f6c;--c-a2-light:rgba(20,118,133,.08);--c-visited:#2d5669;
+  --radius:4px;--content-w:780px;
+  /* 定稿示意圖（SVG）用的變數名稱，對到本課色票，示意圖本身不改 */
+  --text:var(--c-text);--muted:var(--c-muted);--accent:var(--c-a2);--line:var(--c-border);--soft:var(--c-surface);--card:var(--c-card);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Noto Sans TC',-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--c-bg);color:var(--c-text);line-height:1.8;word-break:break-word;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+[id]{scroll-margin-top:72px}
+
+/* 頂部列、閱讀進度、頁尾（線上 .topbar / .progress-strip / .footer） */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:var(--c-text);color:#fff;padding:10px 16px;border-radius:0 0 6px 0;font-size:.85rem;text-decoration:none}
+.skip-link:focus{left:0}
+.topbar{position:sticky;top:0;z-index:50;height:56px;background:rgba(247,250,252,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--c-border);display:flex;align-items:center;padding:0 48px;gap:16px}
+.logo{font-family:'Noto Serif TC',serif;font-weight:700;font-size:1.05rem;color:var(--c-text);letter-spacing:.05em;text-decoration:none}
+.topbar-divider{width:1px;height:18px;background:var(--c-border)}
+.topbar-sub{font-size:.8rem;color:var(--c-muted)}
+.progress-strip{height:3px;background:transparent;position:sticky;top:56px;z-index:49}
+.progress-fill{height:100%;background:var(--c-a2);width:0%;transition:width .1s;opacity:.6}
+.footer{border-top:1px solid var(--c-border);padding:24px 48px;display:flex;align-items:center;gap:16px}
+.footer-logo{font-family:'Noto Serif TC',serif;font-size:.9rem;font-weight:700;color:var(--c-muted)}
+.footer-div{width:1px;height:14px;background:var(--c-border)}
+.footer-note{font-size:.75rem;color:var(--c-muted)}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c-text);outline-offset:2px;border-radius:4px}
+
+/* 導覽：返回模組頁、上一篇／下一篇（線上舊頁 .back-link / .nav-footer / .nav-btn）。
+   連結由下方腳本依檔名查表產生；查不到就整塊不顯示。 */
+.back-bar{max-width:var(--content-w);margin:0 auto;padding:72px 48px 0}
+.back-bar[hidden],.nav-footer[hidden]{display:none}
+.back-bar:not([hidden])+main{padding-top:0}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--c-muted);text-decoration:none;margin-bottom:32px}
+.back-link:hover{color:var(--c-a2)}
+.nav-footer{max-width:var(--content-w);margin:0 auto;padding:0 48px 64px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.nav-btn{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--c-a2);text-decoration:none;padding:10px 20px;border:1px solid rgba(20,118,133,.3);border-radius:var(--radius);transition:background .2s}
+.nav-btn:hover{background:rgba(20,118,133,.07)}
+.nav-btn.primary{background:var(--c-a2);color:#fff;border-color:var(--c-a2)}
+.nav-btn.primary:hover{background:#0f5f6c}
+
+/* 正文欄（線上 .lesson-hero ＋ .lesson-body） */
+main{display:block;max-width:100%;margin:0 auto;padding:0}
+main p{font-size:.92rem;line-height:1.85;margin:0 0 16px}
+main p[data-kind="位置"]{font-size:.73rem;color:var(--c-muted);letter-spacing:.08em;font-weight:500;line-height:1.7;margin:0 0 20px}
+main h1{font-family:'Noto Serif TC',serif;font-size:2rem;font-weight:700;line-height:1.3;letter-spacing:-.005em;color:var(--c-text);margin:0 0 36px}
+main p[data-kind="眉標"]{font-family:'Noto Serif TC',serif;font-size:.8rem;color:var(--c-a2);letter-spacing:.1em;font-weight:500;line-height:1.6;margin:64px 0 10px}
+main h2{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;line-height:1.4;color:var(--c-text);margin:64px 0 18px}
+main p[data-kind="眉標"]+h2{margin-top:0}
+main h3{font-family:'Noto Serif TC',serif;font-size:1.05rem;font-weight:700;line-height:1.5;color:var(--c-text);margin:28px 0 10px}
+main strong{font-weight:700;color:var(--c-text);text-decoration:underline;text-decoration-color:rgba(20,118,133,.18);text-decoration-thickness:.4em;text-underline-offset:-.22em;text-decoration-skip-ink:none;padding:0 1px}
+main h1,main h2{text-wrap:balance}
+main em{font-style:normal;font-weight:500;color:var(--c-a2)}
+main ul,main ol{margin:0 0 16px 1.4em;padding:0;line-height:1.9}
+main li{font-size:.92rem;margin:0 0 6px}
+main li>p{margin-bottom:6px}
+main a{color:var(--c-a2);font-weight:600;text-decoration-color:rgba(20,118,133,.45);text-decoration-thickness:1px;text-underline-offset:.18em}
+main a:visited{color:var(--c-visited);text-decoration-color:rgba(45,86,105,.45)}
+main a:hover{color:var(--c-a2-dark);text-decoration-color:currentColor}
+main code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;background:var(--c-surface);border:1px solid var(--c-border-soft);border-radius:2px;padding:1px 5px}
+
+/* 註：資料限制、參考來源（線上 .rw-source） */
+/* 範例（定稿格式：灰底；模組 4 起用到） */
+main p[data-kind="範例"]{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:14px 18px;margin:0 0 14px;font-size:.92rem;line-height:1.85}
+main p[data-kind="註"]{font-size:.8rem;color:var(--c-muted);line-height:1.75;margin:0 0 8px}
+main section[data-kind="讀完之後"]~p[data-kind="註"]{margin-top:0}
+main section[data-kind="讀完之後"]+p[data-kind="註"]{margin-top:40px}
+
+/* 引用原話（線上 .callout.key） */
+main blockquote{margin:20px 0;padding:18px 22px;background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-a2);border-radius:var(--radius)}
+main blockquote p{margin:0 0 8px}
+main blockquote>:last-child{margin-bottom:0}
+main cite{display:block;font-style:normal;font-size:.8rem;color:var(--c-muted);line-height:1.7;margin-top:8px}
+
+/* 表格（線上 .table-scroll ＋ .rw-table）；捲動外層由下方腳本執行時加上 */
+main .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:20px 0 24px}
+main .table-scroll>table{margin:0;min-width:100%}
+main table{width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.7;background:var(--c-card);margin:20px 0 24px}
+main th,main td{border:1px solid var(--c-border);padding:8px 12px;text-align:left;vertical-align:top}
+main th{background:var(--c-surface);font-weight:700}
+main table:not(.roadmap-table) th,main table:not(.roadmap-table) td{word-break:normal;overflow-wrap:normal}
+main table:not(.roadmap-table) th:first-child,main table:not(.roadmap-table) td:first-child{min-width:6.5em}
+
+/* 複製框（線上 .rw-prompt ＋ prompt-copy.css）；按鈕由下方腳本執行時加在框的上方 */
+main pre[data-kind="複製"]{background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-a2);border-radius:var(--radius);padding:14px 18px;margin:0 0 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:.9rem;line-height:1.85;color:var(--c-text)}
+main code[data-kind="複製"]{cursor:pointer}
+.copy-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:12px 0 8px}
+.copy-button{min-height:40px;padding:8px 13px;border:1px solid rgba(20,118,133,.36);border-radius:4px;background:var(--c-card);color:var(--c-a2);font:600 .78rem/1.2 'Noto Sans TC',sans-serif;letter-spacing:.02em;cursor:pointer;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.copy-button:hover{background:rgba(20,118,133,.08);border-color:var(--c-a2)}
+.copy-button.is-copied{background:var(--c-a2);border-color:var(--c-a2);color:var(--c-card)}
+.copy-button.is-error{border-color:#9a463d;color:#9a463d}
+.copy-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* 先想再看的解答（線上 .rw-reference） */
+main details{margin:20px 0;border:1px dashed var(--c-border);border-radius:var(--radius);background:var(--c-surface);padding:.8rem 1rem}
+main summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--c-a2)}
+main details[open]>summary{margin-bottom:.6rem}
+main details>:last-child{margin-bottom:0}
+
+/* 讀完之後：結尾自我檢查卡（線上 .rw-assign）— 全寬區塊 */
+main section[data-kind="讀完之後"]{max-width:100%;margin:0;padding:64px 48px 56px;background:var(--c-surface);border:none;border-top:3px solid var(--c-a2);border-radius:0}
+main section[data-kind="讀完之後"] > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main section[data-kind="讀完之後"]>:last-child{margin-bottom:0}
+main section[data-kind="讀完之後"] > p:first-child{font-family:'Noto Serif TC',serif;font-size:1.2rem;font-weight:700;margin-bottom:28px;text-align:center}
+main section[data-kind="讀完之後"] > p:first-child strong{font-size:inherit;background:none;text-decoration:none;padding:0}
+main section[data-kind="讀完之後"] > p:not(:first-child):not([data-kind]){background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;font-size:.92rem;line-height:1.85}
+main section[data-kind="讀完之後"] p[data-kind="註"]{margin-top:20px;padding-top:16px;border-top:1px dashed var(--c-border);background:transparent;border-left:none;border-right:none;border-bottom:none;border-radius:0}
+
+/* 圖、示意圖、長條 */
+main figure{margin:28px 0}
+main img{display:block;max-width:100%;height:auto;border:1px solid var(--c-border);border-radius:var(--radius)}
+main figcaption{font-size:.8rem;color:var(--c-muted);line-height:1.75;margin-top:10px}
+main figure[data-kind="示意"]{max-width:100%;overflow-x:auto;--line:#a9b8c6}
+/* 示意圖裡用 --line 的只有「訪談沒提到」那條點線；本課 --c-border 在淺底上幾乎看不到，只在示意圖內加深 */
+main figure[data-kind="示意"] svg{max-width:100%;height:auto}
+main figure[data-kind="長條"]{background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:18px 20px}
+main figure[data-kind="長條"] ol{list-style:none;margin:0;padding:0}
+main figure[data-kind="長條"] li{margin:10px 0;font-size:.88rem}
+main figure[data-kind="長條"] li::before{content:"";display:block;height:20px;background:var(--c-a2);border-radius:2px;width:var(--w,0);margin-bottom:4px}
+
+/* 英雄區 — 大面積留白 + 大標題 */
+main .hero-zone{max-width:100%;margin:0;padding:100px 48px 80px;background:var(--c-surface);border-bottom:3px solid var(--c-a2);text-align:center}
+main .hero-zone > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main .hero-zone p[data-kind="位置"]{margin-bottom:28px;letter-spacing:.12em}
+main .hero-zone h1{font-size:2.1rem;line-height:1.4;margin-bottom:28px;letter-spacing:-.01em}
+main .hero-zone .lead{font-size:1rem;line-height:1.9;color:var(--c-text);text-align:left;margin-bottom:16px}
+main .hero-zone > :last-child{margin-bottom:0}
+
+/* 章節區塊 — 交替白底/灰底 + 寬間距 */
+main .section-block{max-width:100%;padding:80px 48px 64px;position:relative}
+/* 區塊本身留左右邊距；裡面每個元素一律置中在正文欄，元素自己的 padding、margin 上下不受影響（2026-11-23 修跑位：眉標、複製框、範例、示意圖曾因自身規則權重較高而跳出正文欄） */
+main .section-block > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main .section-block:nth-child(odd of .section-block){background:var(--c-card)}
+main .section-block:nth-child(even of .section-block){background:var(--c-surface)}
+main .section-block::before{content:"";display:block;width:48px;height:3px;background:var(--c-a2);margin:0 auto 40px;max-width:var(--content-w);padding:0}
+main .section-block p[data-kind="眉標"]{margin-top:0;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--c-a2);font-weight:600}
+main .section-block h2{margin-top:10px;margin-bottom:28px;font-size:1.85rem;line-height:1.3}
+main .section-block > p.section-lead{font-size:1rem;line-height:2.1;color:var(--c-text);margin-bottom:24px}
+
+/* 路線圖卡片 */
+main .roadmap-table{border:none;background:transparent;border-collapse:separate;border-spacing:0;width:100%}
+main .roadmap-table thead{display:none}
+main .roadmap-table tr{display:flex;flex-direction:column;background:var(--c-card);border:1px solid var(--c-border);border-left:4px solid var(--c-a2);border-radius:var(--radius);padding:20px 24px;margin-bottom:12px;position:relative}
+main .section-block:nth-child(even of .section-block) .roadmap-table tr{background:var(--c-bg)}
+main .roadmap-table td{border:none;padding:0;display:block}
+main .roadmap-table td:first-child{font-family:'Noto Serif TC',serif;font-weight:700;font-size:.85rem;color:var(--c-a2);letter-spacing:.06em;margin-bottom:8px}
+main .roadmap-table td:last-child{font-size:.92rem;line-height:1.8}
+main .roadmap-table tr:not(:last-child)::after{content:"";position:absolute;left:22px;bottom:-14px;width:2px;height:14px;background:var(--c-a2);opacity:.4}
+
+/* 章節淡入 */
+main .section-block{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+main .section-block.visible{opacity:1;transform:translateY(0)}
+
+/* 註腳區 */
+main .footnotes-zone{max-width:var(--content-w);margin:0 auto;padding:32px 48px 48px}
+main .footnotes-zone p[data-kind="註"]{margin-top:0}
+
+@media(max-width:1024px){
+  .topbar{padding:0 32px}
+  .back-bar,.nav-footer{padding-left:32px;padding-right:32px}
+  main .hero-zone,
+  main .section-block,
+  main section[data-kind="讀完之後"],
+  main .footnotes-zone{padding-left:32px;padding-right:32px}
+}
+@media(max-width:600px){
+  .topbar{padding:0 16px}.topbar-sub,.topbar-divider{display:none}
+  .back-bar{padding:40px 20px 0}
+  .nav-footer{flex-direction:column;padding:0 20px 48px}
+  .nav-btn{width:100%;justify-content:center}
+  main .hero-zone{padding:60px 20px 48px}
+  main .hero-zone h1{font-size:1.55rem}
+  main .section-block{padding:48px 20px 40px}
+  main .section-block h2{font-size:1.4rem}
+  main .section-block::before{margin-bottom:24px}
+  main section[data-kind="讀完之後"]{padding:40px 20px 36px}
+  main .footnotes-zone{padding:24px 20px 36px}
+  main th,main td{padding:8px 10px}
+  main table:has(tr>:nth-child(4)){min-width:32em}
+  .copy-button{min-height:44px;padding:9px 14px}
+  .footer{padding:20px}
+  main .roadmap-table tr::after{left:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{.topbar,.progress-strip,.copy-toolbar,.skip-link,.back-bar,.nav-footer{display:none}body{background:#fff}main .hero-zone,main .section-block{background:transparent!important}main .section-block{opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<style id="_gs">
+#_gate{position:fixed;inset:0;z-index:9999;background:#f5f3ee;display:flex;align-items:center;justify-content:center;font-family:'Noto Sans TC',sans-serif}
+#_gate-box{width:100%;max-width:340px;padding:48px 36px;background:#fff;border:1px solid #d8d4cb;border-radius:6px;text-align:center}
+#_gate-title{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;color:#2c2b28;margin-bottom:8px}
+#_gate-sub{font-size:.8rem;color:#8c8880;margin-bottom:28px;line-height:1.7}
+#_gate-input{width:100%;padding:10px 14px;border:1px solid #d8d4cb;border-radius:6px;font-size:.95rem;font-family:inherit;background:#f5f3ee;color:#2c2b28;outline:none;text-align:center;letter-spacing:.15em;box-sizing:border-box}
+#_gate-input:focus{border-color:#6b7fa3;background:#fff}
+#_gate-btn{margin-top:12px;width:100%;padding:11px;background:#6b7fa3;color:#fff;border:none;border-radius:6px;font-size:.85rem;font-family:inherit;cursor:pointer;transition:background .2s}
+#_gate-btn:hover{background:#5c6f91}
+#_gate-err{font-size:.75rem;color:#b5703a;margin-top:10px;min-height:16px}
+</style>
+<div id="_gate">
+  <div id="_gate-box">
+    <div id="_gate-title">弄一下工作室</div>
+    <div id="_gate-sub">課程專屬講義<br>請輸入課程密碼</div>
+    <input id="_gate-input" type="password" placeholder="••••••••" autocomplete="off">
+    <button id="_gate-btn" onclick="_gc()">進入課程</button>
+    <div id="_gate-err"></div>
+  </div>
+</div>
+<script>
+(function(){const K='digimkt_auth',H='6d9278e29c0d1ab888cfabe6a73a06f54c124fb0a4bb3dfccd7720d3e80d9eb7';if(localStorage.getItem(K)==='1')sessionStorage.setItem(K,'1');if(sessionStorage.getItem(K)==='1'){var g=document.getElementById('_gate');if(g)g.style.display='none';return}async function _gc(){var v=document.getElementById('_gate-input').value,buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)),hex=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hex===H){sessionStorage.setItem(K,'1');document.getElementById('_gate').style.display='none'}else{document.getElementById('_gate-err').textContent='密碼錯誤，請再試一次'}}window._gc=_gc;document.getElementById('_gate-input').addEventListener('keydown',function(e){if(e.key==='Enter')_gc()})})()</script>
+
+<a href="#main" class="skip-link">跳至主要內容</a>
+<header class="topbar">
+  <a href="https://skypai0326.github.io/courses/" class="logo">弄一下工作室</a>
+  <div class="topbar-divider"></div>
+  <span class="topbar-sub">數位行銷人才培訓</span>
+</header>
+<div class="progress-strip" role="progressbar" aria-label="閱讀進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="prog"></div></div>
+
+<div class="back-bar" hidden></div>
+<main id="main" data-正文>
+<p data-kind="位置">數位行銷人才培訓｜模組 5 SEO｜5-1 搜尋生態（一）</p>
+<h1>有人自己打字來找的時候，他會看到什麼？</h1>
+<p>回頭看，模組 4 結束的時候，你們組已經把社群的成果，寫成了小組企劃書的第三段：讓誰為了什麼停下來、在哪裡停下來，又怎麼一路走到下一步。模組 4 作業的最後，留了兩句話。一句是：有人主動搜尋的時候，找不找得到你？他找的那件事，和社群上讓他停下來的那件事，應該是同一件。另一句是：每多學一個工具，第 3 頁就多一列。</p>
+<p>而這，就是模組 5 要處理的事。開場說過：想辦法讓網站在 Google 搜得到，就叫做 SEO。模組 5「SEO」，大約 10 個小時，分成六課。社群上的人，是滑手機滑到你的；搜尋的人就不一樣了：他是自己打了字，正在找答案。整個模組要回答的，就是開場那一題：有人主動搜尋「手沖壺怎麼選」時，找不找得到山徑咖啡？等到模組結束時，你們組會把這一題的答案，寫成企劃書的第四段，也會在第三段第 3 頁，加上「搜尋」那一列。</p>
+<p>要回答這一題，就得先知道：他打完字之後，眼前出現的是什麼。第一課 5-1 搜尋生態，分成兩篇：這一篇先認出搜尋結果頁上有哪幾種入口；下一篇再用三個查詢實際觀察，看品牌出現了，有沒有人點、點了之後有沒有做下一步。<strong>讀完這一篇，你會學會：看到一個搜尋結果頁，說得出上面有哪幾種入口、每一種讓搜尋的人做什麼，以及品牌要靠什麼，才出現在那一種入口裡。</strong>你現在讀的是第一篇，只要讀就好，大約 20 分鐘。</p>
+
+<p data-kind="眉標">從你自己搜尋的經驗說起</p>
+<h2>同樣是搜尋，你最後去的地方不一樣</h2>
+<p>先來想一下：你最近一次牙痛，或是手機摔壞，打開 Google 搜「附近 牙醫」「手機維修」。最上面，先出現一張地圖；幾家店排在下面，有星星評分、營業時間、離你多遠。你看了評分，就直接按了電話。仔細想想，你沒有點進任何一家的網站。</p>
+<p>再想一下另一種情況：你想買一台吹風機，搜了「吹風機怎麼選」。這次，最上面是一段已經整理好的說明：要看風量、溫度、重量。你讀完，心裡大概有底了，就關掉了；又或者，你往下滑，點開了一篇有好幾台並排比較的文章。</p>
+<p>還有一種，是這樣的：你搜一樣商品，最上面的幾個結果，標著「贊助商廣告」。有時候你會跳過，有時候你點了進去。也有些時候，你根本沒有打開 Google：你跑到 YouTube 搜開箱影片，在購物網站的搜尋框打字比價，去問 ChatGPT，或是在 Instagram、Dcard 上搜，看看別人怎麼說。</p>
+<p>這樣看下來，同樣是「搜尋」，你最後去的地方完全不一樣：一次是電話，一次是那段整理好的說明，一次是別人的比較文章。搜尋結果頁，不是一排十個連結；它上面，有好幾種入口。搜尋的人會走哪一種，要看他在找什麼，也要看那一頁上出現了哪幾種。</p>
+
+<p data-kind="眉標">撐起這一篇的觀念</p>
+<h2>一個結果頁，有好幾種入口</h2>
+<p>Google 自己的說明，是這樣分的：結果頁由好幾種不同的元素組成，樣子會因為你用電腦還是手機、人在哪個國家而不同。結果頁上的區塊很多，影片、圖片也各有一塊；這一篇，先來看最常見的七種：</p>
+<table>
+<thead><tr><th>入口</th><th>長什麼樣</th><th>搜尋的人在這裡做什麼</th><th>品牌要靠什麼出現</th></tr></thead>
+<tbody>
+<tr><td>一般結果</td><td>網站名稱、標題、一小段摘要</td><td>點進去看完整的內容</td><td>頁面本身：Google 收進去了，內容也合得上他打的字</td></tr>
+<tr><td>其他人也問了</td><td>幾個相關的問題，點開是某個網站回答它的那幾句</td><td>直接看答案，不一定點進去</td><td>頁面清楚回答了那個問題</td></tr>
+<tr><td>AI 摘要</td><td>AI 整理的重點，附上幾個連結</td><td>讀完整理好的答案，想深入才點連結</td><td>Google 判斷有幫助才出現；連到的是各網站的頁面</td></tr>
+<tr><td>AI 模式</td><td>另一個分頁，可以一直追問</td><td>像聊天一樣，一問一答</td><td>同上，連到的仍是各網站的頁面</td></tr>
+<tr><td>搜尋廣告</td><td>標著「贊助商廣告」，在結果的上方或下方</td><td>點，或跳過</td><td>付費；模組 8 會講</td></tr>
+<tr><td>地圖與在地結果</td><td>一張地圖和幾家店，有評分、評論、營業時間、電話</td><td>打電話、導航、看評論</td><td>商家檔案：Google 給店家免費填的那一頁，不能付費提高排名</td></tr>
+<tr><td>購物</td><td>商品照片、價格、店名</td><td>比價，點進商店</td><td>商品資料，可以免費刊登，也可以下購物廣告</td></tr>
+</tbody>
+</table>
+<p>表裡每一種入口是什麼、品牌靠什麼出現，都是照 Google 的官方說明寫的；至於第三欄，則是一般人在那裡常做的事。這裡面，有幾件事值得多看一眼。</p>
+<p>第一，<strong>不是每一種都會出現</strong>。Google 說，AI 摘要只在系統判斷它對一般搜尋有加分時才出現，所以常常不會出現。其他幾種也一樣，要看查詢：找店、找服務的查詢，常會出現地圖；就算你沒打地名，Google 也會用你目前的位置。而一個查詢的結果頁上出現了哪幾種入口，本身也透露了搜尋的人在找什麼；這件事，5-2 會專門來講。</p>
+<p>第二，<strong>入口一直在變</strong>，就連名字都還沒統一：AI 摘要，有些 Google 文章叫它「AI 總覽」。2025 年 10 月 8 日，Google 正式在台灣推出了繁體中文版的 AI 模式；到了 2026 年 5 月，Google 又說，搜尋框會逐步換成新的樣子。所以，這門課不背畫面，只學怎麼認：看到一塊東西，就先問它是哪一種入口、搜尋的人在這裡會做什麼。</p>
+<p>第三，也是行銷人最在意的：<strong>每一種入口，品牌出現的方式不一樣</strong>。廣告，是花錢買位置；地圖，靠的是商家檔案，搜尋的人也會看上面的評論，而 4-5-2 說過，Google 地圖不准用好處換評論；至於一般結果、其他人也問了、AI 摘要，靠的都是網站上的頁面。Google 也寫明：廣告一律標示，和搜尋結果分開。所以，「我們要在搜尋上被找到」這句話，其實太粗了。得先看清楚：他打的那幾個字，結果頁上出現的是哪幾種入口？我們要出現在哪一種？又要靠什麼？</p>
+<figure data-kind="示意"><svg viewBox="0 0 540 560" width="100%" role="img" aria-label="手機上的搜尋結果頁示意：最上面是搜尋框和 AI 模式分頁，往下可能出現廣告、AI 摘要、一般結果、其他人也問了、地圖與在地結果、購物；右邊標出每一種讓搜尋的人做什麼，以及品牌要靠什麼出現" xmlns="http://www.w3.org/2000/svg" style="max-width:540px;display:block;margin:0 auto;font-family:inherit">
+<rect x="10" y="10" width="250" height="540" rx="22" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:2"></rect>
+<rect x="28" y="34" width="140" height="34" rx="17" style="fill:var(--soft,#f1eadb);stroke:var(--text,#2b2a27);stroke-width:1"></rect>
+<text x="44" y="56" font-size="13" style="fill:var(--text,#2b2a27)">搜尋的字</text>
+<rect x="176" y="38" width="66" height="26" rx="13" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="186" y="56" font-size="12" font-weight="700" style="fill:var(--text,#2b2a27)">AI 模式</text>
+<line x1="246" y1="51" x2="276" y2="51" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="46" font-size="13" style="fill:var(--text,#2b2a27)">另一個分頁，可以一直追問</text>
+<text x="282" y="66" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：頁面被連到</text>
+<rect x="28" y="84" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="40" y="107" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">廣告</text>
+<text x="40" y="128" font-size="12" style="fill:var(--text,#2b2a27)">標著「贊助商廣告」</text>
+<line x1="246" y1="112" x2="276" y2="112" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="107" font-size="13" style="fill:var(--text,#2b2a27)">點或跳過</text>
+<text x="282" y="128" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：付費（模組 8）</text>
+<rect x="28" y="148" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="40" y="171" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">AI 摘要</text>
+<text x="40" y="192" font-size="12" style="fill:var(--text,#2b2a27)">AI 整理的重點＋連結</text>
+<line x1="246" y1="176" x2="276" y2="176" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="171" font-size="13" style="fill:var(--text,#2b2a27)">讀完答案，想深入才點</text>
+<text x="282" y="192" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：頁面被連到</text>
+<rect x="28" y="212" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5"></rect>
+<text x="40" y="235" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">一般結果</text>
+<text x="40" y="256" font-size="12" style="fill:var(--text,#2b2a27)">網站名稱、標題、摘要</text>
+<line x1="246" y1="240" x2="276" y2="240" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="235" font-size="13" style="fill:var(--text,#2b2a27)">點進去看完整內容</text>
+<text x="282" y="256" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：頁面本身</text>
+<rect x="28" y="276" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5"></rect>
+<text x="40" y="299" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">一般結果</text>
+<text x="40" y="320" font-size="12" style="fill:var(--text,#2b2a27)">網站名稱、標題、摘要</text>
+<rect x="28" y="340" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="40" y="363" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">其他人也問了</text>
+<text x="40" y="384" font-size="12" style="fill:var(--text,#2b2a27)">一個網站的一小段</text>
+<line x1="246" y1="368" x2="276" y2="368" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="363" font-size="13" style="fill:var(--text,#2b2a27)">直接看答案</text>
+<text x="282" y="384" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：頁面清楚回答問題</text>
+<rect x="28" y="404" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="40" y="427" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">地圖與在地結果</text>
+<text x="40" y="448" font-size="12" style="fill:var(--text,#2b2a27)">店家、評分、營業時間</text>
+<line x1="246" y1="432" x2="276" y2="432" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="427" font-size="13" style="fill:var(--text,#2b2a27)">打電話、導航、看評論</text>
+<text x="282" y="448" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：商家檔案（免費）</text>
+<rect x="28" y="468" width="214" height="56" rx="8" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="40" y="491" font-size="14" font-weight="700" style="fill:var(--text,#2b2a27)">購物</text>
+<text x="40" y="512" font-size="12" style="fill:var(--text,#2b2a27)">商品照片、價格、店名</text>
+<line x1="246" y1="496" x2="276" y2="496" style="stroke:var(--accent,#8a6a2f);stroke-width:1.5"></line>
+<text x="282" y="491" font-size="13" style="fill:var(--text,#2b2a27)">比價、點進商店</text>
+<text x="282" y="512" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">靠：商品資料</text>
+<text x="282" y="540" font-size="12" style="fill:var(--text,#2b2a27)">虛線框：不是每次都出現</text>
+</svg><figcaption>上面表格裡的七種入口，排在同一個手機畫面上。虛線框的那幾種，要看查詢才會出現；出現的順序和位置，每個人、每一次也可能不一樣。這張是示意，不是真的畫面。</figcaption></figure>
+<p>說個真實的例子：台灣的女鞋品牌 D+AF，2022 年在 Google 的中小企業說明會上分享：他們建立了 Google 商家檔案，再搭配只投放在特定區域的廣告，門市的轉換率提升了 44%。轉換，指的是顧客做了店家想要的那件事；在這裡，就是到門市來。這個成果，包含了廣告的效果；可是它說明了一件事：想讓人走進實體門市，要出現的入口是地圖，靠的是商家檔案。</p>
+
+<p data-kind="眉標">為什麼要記下條件</p>
+<h2>同一個查詢，每個人看到的不一樣</h2>
+<p>你搜「手沖壺怎麼選」看到的畫面，和隔壁同學看到的，其實不一定一樣。Google 在說明搜尋怎麼運作時，舉過這樣的例子：同樣搜「腳踏車修理店」，人在巴黎和人在香港，看到的結果不同。它也寫明，會參考你的所在位置、過往的搜尋記錄和搜尋設定；就算用同樣的字，每次顯示的結果也可能不盡相同。</p>
+<p>就連給網站經營者用的 Search Console 說明，都特別提醒：你自己去搜同一個字，可能會看不到自己的網站，因為「搜尋結果與搜尋者的時間、地點、裝置和最近的搜尋記錄相關」。Search Console，是 Google 給網站經營者看自己網站在搜尋上表現的工具；到了 5-3，會打開它來看。</p>
+<p>所以，觀察一個結果頁時，要先寫下四件事：哪一天、用手機還是電腦、人在哪裡、有沒有登入。這麼做，是為了讓別人知道，你看到的是哪一種情況；換一個條件，畫面可能就不同了。等下一篇觀察三個查詢時，就照這四件事來記。</p>
+
+<p data-kind="眉標">Google 以外</p>
+<h2>搜尋框不只一個</h2>
+<p>開頭說過：有時候，你根本沒打開 Google。前面幾篇的阿傑型，就是這樣：4-2-1 說過，他比較的時候，會先看 YouTube 評測影片、到電商比價，再找可以拿在手上試的地方。在 YouTube 打「手沖壺 比較」、在電商打「手沖壺」，其實也都是搜尋，只是打在別的搜尋框裡。3-3-1 的小安也一樣：聽同事說有個 App 能練開會英文，他是到應用程式商店去搜的。</p>
+<p>而年輕人，更常這樣。2022 年 7 月，科技媒體報導：Google 的資深副總裁 Prabhakar Raghavan，在一場科技大會上說，Google 一份沒有公開的問卷發現，美國 18 到 24 歲的使用者，有近 40% 要找午餐地點時，是去 TikTok 或 Instagram，而不是 Google 地圖或搜尋。再來，AI 工具也成了一個搜尋框：ChatGPT 在 2024 年 10 月加入了搜尋功能，2025 年 2 月起，開放給所有人使用。</p>
+<p>這些搜尋框，量測的方式和 Google 不一樣。這一課先看 Google 的結果頁，是因為後面幾課要用的 Search Console，量得到它。可是，看的方法是同一套：他打了什麼字、眼前出現哪幾種入口、你要在哪一種裡面出現。就算換到 YouTube、電商或 AI 工具，也一樣用得上。</p>
+
+<p data-kind="眉標">回到山徑咖啡</p>
+<h2>兩個查詢，兩種結果頁</h2>
+<p>山徑咖啡的行銷團隊，在 2026 年 11 月 5 日，用手機、在台北市、登入的狀態下，搜了幾個查詢，把結果頁記了下來。這裡先看其中兩個。</p>
+<table>
+<thead><tr><th>查詢</th><th>AI 摘要</th><th>AI 模式入口</th><th>廣告</th><th>地圖</th><th>購物</th><th>前三個結果是什麼網站</th></tr></thead>
+<tbody>
+<tr><td>手沖壺怎麼選</td><td>有</td><td>有</td><td>無</td><td>無</td><td>無</td><td>新手指南、器具評測文章、選品店教學頁</td></tr>
+<tr><td>台北 手沖器具 店</td><td>無</td><td>有</td><td>上方</td><td>有</td><td>無</td><td>在地店家頁、器具選品店、地區導覽頁</td></tr>
+</tbody>
+</table>
+<p>先來看「手沖壺怎麼選」。你會發現，這幾個字，正是模組 4 那支短片的 Hook 在問的事：「想升級手沖壺，卻不知道怎麼挑選？」社群上讓人停下來的那件事，也會有人自己打字來找。這一次的結果頁上，有 AI 摘要，沒有廣告、沒有地圖，也沒有購物；前三個結果，是教人怎麼選的文章、別人的評測和教學頁。所以，在這個結果頁上，入口是 AI 摘要、AI 模式入口和一般結果。山徑自己能做的，就是讓網站上的頁面被列進一般結果，或被 AI 摘要連到。前三名裡，已經有別人的評測文章，那是 4-5 請人幫忙說的路；這一課，只看山徑自己的頁面。這一次沒有出現廣告；至於要不要買這幾個字的廣告，那是模組 8 的事。</p>
+<p>再看「台北 手沖器具 店」。這次沒有 AI 摘要；最上面是廣告，接著有地圖，前三個結果則是店家頁、器具選品店和地區導覽頁。在這個結果頁上，最顯眼的入口是地圖；山徑想出現在這裡，靠的就是商家檔案，而上面的評分和評論，也會被看到。另外，廣告也買得到上方的位置；那一樣是模組 8 的事。</p>
+<p>你看，同一家店、同一類商品，換幾個字，結果頁上的入口就完全不同；山徑能出現的方式，也不同。下一篇，會再用三個查詢，一個一個看山徑的哪一頁接得住、缺口又在哪裡。</p>
+
+<p data-kind="眉標">換一個產品看看</p>
+<h2>不是店也一樣</h2>
+<p>先看客製蛋糕工作室。4-2-1 替它設定過：在家長群組聽到推薦的媽媽，會再去查價格、尺寸、取貨時間，比方說，搜工作室的名字。她搜名字的時候，要的就是那一家；結果頁上，可能會出現地圖、營業時間、作品照片。可是，如果她搜的是「客製蛋糕 推薦」，看到的，比較可能是比較多家的文章。兩種搜法，工作室要出現的入口，就不一樣。</p>
+<p>再看學英文的 App。3-3-1 的小安，是聽同事說了，才去應用程式商店搜的。可是，更多跟小安一樣怕開會卡住的人，還不知道有這種 App；他們打的，可能是「開會英文 怎麼練」。這種「怎麼做」的查詢，結果頁上常常是教學文章、影片，也可能有 AI 摘要；而 App 沒有門市，地圖就用不上。App 想被他們找到，得靠一頁真的回答「開會英文怎麼練」的內容，而不是只有一頁下載說明。</p>
+<p>不過，這兩個例子裡的結果頁，是照查詢類型推想的；實際長什麼樣，還是要你們自己搜一次才知道。這就是下一篇要做的事。</p>
+
+<section data-kind="讀完之後">
+<p><strong>讀完之後，用自己的話試著回答：</strong></p>
+<p>第一，你搜「附近 牙醫」和搜「吹風機怎麼選」，結果頁上出現的入口差在哪裡？你最後去的地方為什麼不一樣？第二，一般結果、AI 摘要、搜尋廣告、地圖，品牌各要靠什麼才出現在裡面？哪一種是花錢買得到的？第三，為什麼觀察結果頁時，要先寫下日期、裝置、地點、有沒有登入？第四，阿傑型在 YouTube 和電商打字，算不算搜尋？為什麼這一課先看 Google？第五，山徑的「手沖壺怎麼選」和「台北 手沖器具 店」，結果頁差在哪裡？山徑各要靠什麼出現？</p>
+<p>答不出來的那一題，回到對應的段落再讀一次就好。接下來是 5-1 搜尋生態（二）：用三個查詢實際觀察，品牌出現了，有沒有人點、點了有沒有做下一步。</p>
+</section>
+<p data-kind="註">山徑咖啡、阿傑型，以及文中的搜尋觀察紀錄（日期、裝置、地點、結果頁上有什麼）、行銷團隊，都是課程模擬資料，不是真實品牌的成效；實際結果以你上課當天搜尋的為準。牙醫、手機維修、吹風機的搜尋經驗，客製蛋糕工作室、學英文的 App 與小安是舉例用的情境。Google 搜尋與 Search Console 的官方說明、Google 商家檔案說明、OpenAI 的說明、Prabhakar Raghavan 的發言、D+AF 在 Google 說明會的分享是真實資料。功能名稱與開放範圍常改，以你看到的畫面為準；英文的中文是講義的翻譯。</p>
+<p data-kind="註">參考來源：Google Search Central〈Visual Elements gallery of Google Search〉（2026）、〈AI features and your website〉（2025）、〈In-Depth Guide to How Google Search Works〉（2025）；Google〈Google 如何決定搜尋結果排名〉；Google 搜尋說明〈Google 搜尋提供 AI 摘要〉〈使用 Google 搜尋的 AI 模式〉〈Understand &amp; manage your location when you search on Google〉；Google Ads 說明〈Google 搜尋聯播網簡介〉；Google 商家檔案說明〈開始使用 Google 商家檔案〉〈改善商家在 Google 本地排名的訣竅〉；Google Merchant Center 說明〈Free listings for products〉；Search Console 說明〈成效報表（搜尋結果）〉；Google 台灣官方部落格〈Google 搜尋正式推出繁體中文版「AI 模式」〉（2025-10-08）、〈AI 搜尋新時代〉（2026-05-20）；OpenAI〈Introducing ChatGPT search〉（2024）；TechCrunch、Fortune 報導 Prabhakar Raghavan 於 Fortune Brainstorm Tech 的發言（2022-07）；台灣英文新聞〈Google助中小企業提升數位韌性 立足台灣進軍國際〉（2022-09-07）。</p>
+
+</main>
+<nav class="nav-footer" aria-label="上一篇與下一篇" hidden></nav>
+
+<footer class="footer">
+  <span class="footer-logo">弄一下工作室</span>
+  <div class="footer-div"></div>
+  <span class="footer-note">數位行銷人才培訓</span>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var main=document.getElementById('main');
+
+  // 簡報感版面：英雄區、章節區塊、路線圖、淡入、註腳
+  (function buildHero(){
+    var pos=main.querySelector('p[data-kind="位置"]');
+    var h1=main.querySelector('h1');
+    if(!pos||!h1)return;
+    var hero=document.createElement('div');hero.className='hero-zone';
+    var items=[pos,h1];
+    var sib=h1.nextElementSibling;
+    while(sib&&!(sib.tagName==='P'&&sib.dataset.kind==='眉標')){items.push(sib);sib=sib.nextElementSibling}
+    pos.parentNode.insertBefore(hero,pos);
+    items.forEach(function(el){if(el.tagName==='P'&&!el.dataset.kind&&el!==pos)el.classList.add('lead');hero.appendChild(el)});
+  })();
+  (function buildSections(){
+    var eyebrows=main.querySelectorAll('p[data-kind="眉標"]');
+    eyebrows.forEach(function(eb){
+      var block=document.createElement('div');block.className='section-block';
+      var items=[eb];var sib=eb.nextElementSibling;
+      while(sib){
+        if(sib.tagName==='P'&&sib.dataset.kind==='眉標')break;
+        if(sib.tagName==='SECTION'&&sib.dataset.kind==='讀完之後')break;
+        if(sib.tagName==='P'&&sib.dataset.kind==='註')break;
+        items.push(sib);sib=sib.nextElementSibling;
+      }
+      eb.parentNode.insertBefore(block,eb);
+      items.forEach(function(el,i){
+        if(i>1&&el.tagName==='P'&&!el.dataset.kind){var prev=items[i-1];if(prev&&prev.tagName==='H2')el.classList.add('section-lead')}
+        block.appendChild(el);
+      });
+    });
+  })();
+  (function upgradeTable(){
+    var blocks=main.querySelectorAll('.section-block');
+    if(!blocks.length)return;
+    var last=blocks[blocks.length-1];
+    var t=last.querySelector('table');
+    if(t)t.classList.add('roadmap-table');
+  })();
+  (function animateSections(){
+    var blocks=main.querySelectorAll('.section-block');
+    if(!blocks.length)return;
+    if(!('IntersectionObserver' in window)){blocks.forEach(function(b){b.classList.add('visible')});return}
+    var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:0.05,rootMargin:'0px 0px -60px 0px'});
+    blocks.forEach(function(b){obs.observe(b)});
+  })();
+  (function buildFootnotes(){
+    var sec=main.querySelector('section[data-kind="讀完之後"]');
+    if(!sec)return;
+    var notes=[];var sib=sec.nextElementSibling;
+    while(sib&&sib.tagName==='P'&&sib.dataset.kind==='註'){notes.push(sib);sib=sib.nextElementSibling}
+    if(!notes.length)return;
+    var zone=document.createElement('div');zone.className='footnotes-zone';
+    notes[0].parentNode.insertBefore(zone,notes[0]);
+    notes.forEach(function(n){zone.appendChild(n)});
+  })();
+
+  // 導覽：依上線檔名查表。查不到（例如工作區預覽的中文檔名）就不顯示。
+  var NAV_ORDER=[
+    {file:'module3.html',label:'模組 3 市場洞察與策略定位'},
+    {file:'m3-1-1.html',label:'3-1 環境分析（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-1-2.html',label:'3-1 環境分析（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-1-3.html',label:'3-1 環境分析（三）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-1.html',label:'3-2 受眾研究（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-2.html',label:'3-2 受眾研究（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-3.html',label:'3-2 受眾研究（三）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-3-1.html',label:'3-3 消費者旅程（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-3-2.html',label:'3-3 消費者旅程（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-1.html',label:'3-4 品牌定位（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-2.html',label:'3-4 品牌定位（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-3.html',label:'3-4 品牌定位（三）模組作業',module:'module3.html',back:'返回模組 3'},
+    {file:'module4.html',label:'模組 4 社群行銷'},
+    {file:'m4-1-1.html',label:'4-1 注意力（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-1-2.html',label:'4-1 注意力（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-1-3.html',label:'4-1 注意力（三）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-2-1.html',label:'4-2 平台策略（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-2-2.html',label:'4-2 平台策略（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-3-1.html',label:'4-3 短影音腳本（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-3-2.html',label:'4-3 短影音腳本（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-4-1.html',label:'4-4 社群經營（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-4-2.html',label:'4-4 社群經營（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-5-1.html',label:'4-5 KOL／KOC（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-5-2.html',label:'4-5 KOL／KOC（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-homework.html',label:'模組 4 作業',module:'module4.html',back:'返回模組 4'},
+    {file:'module5.html',label:'模組 5 SEO'},
+    {file:'m5-1-1.html',label:'5-1 搜尋生態（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-1-2.html',label:'5-1 搜尋生態（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-2-1.html',label:'5-2 搜尋意圖（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-2-2.html',label:'5-2 搜尋意圖（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-3-1.html',label:'5-3 關鍵字研究（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-3-2.html',label:'5-3 關鍵字研究（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-4-1.html',label:'5-4 內容 SEO（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-4-2.html',label:'5-4 內容 SEO（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-5-1.html',label:'5-5 技術 SEO（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-5-2.html',label:'5-5 技術 SEO（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-6-1.html',label:'5-6 站外信任（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-6-2.html',label:'5-6 站外信任（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-homework.html',label:'模組 5 作業',module:'module5.html',back:'返回模組 5'},
+    {file:'module6.html',label:'模組 6 GA4 數據分析'}
+  ];
+  function arrow(ch){var s=document.createElement('span');s.setAttribute('aria-hidden','true');s.textContent=ch;return s}
+  function buildNav(){
+    var name='';
+    try{name=decodeURIComponent(location.pathname.split('/').pop()||'')}catch(e){return}
+    if(name&&!/\.html?$/.test(name))name+='.html';
+    var idx=-1;
+    for(var i=0;i<NAV_ORDER.length;i++){if(NAV_ORDER[i].file===name&&NAV_ORDER[i].module){idx=i;break}}
+    if(idx<0)return;
+    var cur=NAV_ORDER[idx],prev=NAV_ORDER[idx-1],next=NAV_ORDER[idx+1];
+    var bar=document.querySelector('.back-bar');
+    if(bar){
+      var b=document.createElement('a');b.href=cur.module;b.className='back-link';
+      b.appendChild(arrow('←'));b.appendChild(document.createTextNode(' '+cur.back));
+      bar.appendChild(b);bar.hidden=false;
+    }
+    var nav=document.querySelector('.nav-footer');
+    if(nav&&(prev||next)){
+      if(prev){
+        var a=document.createElement('a');a.href=prev.file;a.className='nav-btn nav-prev';
+        a.setAttribute('aria-label','上一單元：'+prev.label);a.setAttribute('data-nav-role','prev');
+        a.appendChild(arrow('←'));a.appendChild(document.createTextNode(' '+prev.label));nav.appendChild(a);
+      }
+      if(next){
+        var n=document.createElement('a');n.href=next.file;n.className='nav-btn primary nav-next';
+        n.setAttribute('aria-label','下一單元：'+next.label);n.setAttribute('data-nav-role','next');
+        n.appendChild(document.createTextNode(next.label+' '));n.appendChild(arrow('→'));nav.appendChild(n);
+      }
+      nav.hidden=false;
+    }
+  }
+  try{buildNav()}catch(e){}
+
+  // 閱讀進度
+  var strip=document.querySelector('.progress-strip'),prog=document.getElementById('prog');
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    var pct=max>0?Math.min(100,Math.max(0,h.scrollTop/max*100)):0;
+    prog.style.width=pct+'%';strip.setAttribute('aria-valuenow',String(Math.round(pct)));
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  // 表格：包一層可橫向捲動的外層，窄螢幕只在表格內捲動（路線圖卡片除外）
+  main.querySelectorAll('table:not(.roadmap-table)').forEach(function(t){
+    if(t.parentNode.classList&&t.parentNode.classList.contains('table-scroll'))return;
+    var w=document.createElement('div');
+    w.className='table-scroll';w.setAttribute('role','region');w.setAttribute('tabindex','0');
+    w.setAttribute('aria-label','資料表，可水平捲動');
+    t.parentNode.insertBefore(w,t);w.appendChild(t);
+  });
+
+  // 長條：依 data-value 畫相對長度。數字只從定稿讀，模板不寫任何數字。
+  main.querySelectorAll('figure[data-kind="長條"]').forEach(function(fig){
+    var items=[].slice.call(fig.querySelectorAll('li[data-value]'));
+    var max=Math.max.apply(null,items.map(function(li){return +li.dataset.value||0}));
+    if(!(max>0))return;
+    items.forEach(function(li){var v=+li.dataset.value||0;li.style.setProperty('--w',Math.max(v/max*100,1.5)+'%')});
+  });
+
+  // 複製框：按鈕加在框的上方，複製框內原文（不動正文）
+  var LABEL='複製',DONE='已複製',FAIL='複製失敗';
+  function fallbackCopy(text){
+    var f=document.createElement('textarea');
+    f.value=text;f.setAttribute('readonly','');f.style.position='fixed';f.style.left='-9999px';f.style.top='0';
+    document.body.appendChild(f);f.select();f.setSelectionRange(0,f.value.length);
+    var ok=document.execCommand('copy');f.remove();
+    if(!ok)throw new Error('copy failed');
+  }
+  function copyText(text){
+    if(navigator.clipboard&&window.isSecureContext){
+      return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text)});
+    }
+    return new Promise(function(resolve){fallbackCopy(text);resolve()});
+  }
+  function setState(btn,status,state){
+    clearTimeout(btn._t);
+    btn.textContent=state==='copied'?DONE:FAIL;
+    btn.classList.toggle('is-copied',state==='copied');
+    btn.classList.toggle('is-error',state==='error');
+    status.textContent=state==='copied'?'已複製到剪貼簿':'複製失敗，請手動選取文字';
+    btn._t=setTimeout(function(){btn.textContent=LABEL;btn.classList.remove('is-copied','is-error');status.textContent=''},1800);
+  }
+  main.querySelectorAll('pre[data-kind="複製"]').forEach(function(pre,i){
+    var bar=document.createElement('div');bar.className='copy-toolbar';
+    var btn=document.createElement('button');btn.type='button';btn.className='copy-button';btn.textContent=LABEL;
+    btn.setAttribute('aria-label','複製這段文字');
+    var status=document.createElement('span');status.className='copy-status';status.id='copy-status-'+i;
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    btn.setAttribute('aria-describedby',status.id);
+    btn.addEventListener('click',function(){
+      var text=pre.textContent.replace(/\r\n?/g,'\n').replace(/^\n+|\s+$/g,'');
+      if(!text){setState(btn,status,'error');return}
+      copyText(text).then(function(){setState(btn,status,'copied')},function(){setState(btn,status,'error')});
+    });
+    bar.appendChild(btn);bar.appendChild(status);
+    pre.parentNode.insertBefore(bar,pre);
+  });
+  // 單行複製字：點一下複製
+  main.querySelectorAll('code[data-kind="複製"]').forEach(function(c){
+    c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('title','點一下複製');
+    function go(){copyText(c.textContent).then(function(){c.setAttribute('title','已複製')},function(){c.setAttribute('title','複製失敗')})}
+    c.addEventListener('click',go);
+    c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+})();
+</script>
+</body>
+</html>
