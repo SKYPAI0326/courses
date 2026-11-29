@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流程出錯時，先請 AI 讀懂錯誤訊息：哪一步出錯、哪些已經做完</title>
+<!-- gen-ai-36h 共學頁模板：外觀比照本課既有頁面（頂欄、進度條、上下篇卡片、頁尾、coldtone 配色）。正文只放在 main，模板不寫內容。 -->
+<!-- 來源：5-4-1-讀懂錯誤訊息 v2 -->
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--c-bg:#f7fafc;--c-surface:#eef3f9;--c-card:#fcfdfe;--c-border:#dee7ef;--c-border-soft:#e9eff5;--c-text:#344552;--c-muted:#586c80;--c-faint:#91a0ae;--c-head:#294f63;--c-title:#234b60;--c-main:#167d8d;--c-main-dark:#116775;--c-tint:#e7f5f4;--c-tint2:#f0f7f8;--c-tint-line:#d3e7e8;--c-bar:#46a2a9;--c-code:#203440;--radius:8px;--radius-sm:6px;--page-w:820px}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Noto Sans TC',"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--c-bg);color:var(--c-text);line-height:1.8;word-break:break-word;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a{color:#126f80;text-decoration-thickness:1px;text-underline-offset:.18em}
+a:hover{color:#0e5c69}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--c-text);outline-offset:2px;border-radius:4px}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:var(--c-text);color:#fff;padding:10px 16px;border-radius:0 0 6px 0;font-size:.85rem;text-decoration:none}
+.skip-link:focus{left:0}
+
+/* 頂欄與閱讀進度：比照本課既有頁面 */
+.topbar{position:sticky;top:0;z-index:50;height:56px;background:rgba(247,250,252,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--c-border);display:flex;align-items:center;padding:0 48px;gap:16px}
+.logo{font-family:'Shippori Mincho',serif;font-weight:700;font-size:1.05rem;color:var(--c-title);letter-spacing:.05em;text-decoration:none}
+.topbar-divider{width:1px;height:18px;background:var(--c-border)}
+.topbar-sub{font-size:.8rem;color:var(--c-muted)}
+.spacer{flex:1}
+.topbar-tag{font-size:.75rem;color:#126775;border:1px solid rgba(22,125,141,.28);background:var(--c-tint);padding:3px 12px;border-radius:99px;font-weight:500;white-space:nowrap}
+.topbar-tag:empty{display:none}
+.progress-strip{height:2px;position:sticky;top:56px;z-index:49}
+.progress-fill{height:100%;background:var(--c-text);width:0;opacity:.75;transition:width .1s}
+.page-head{max-width:var(--page-w);margin:0 auto;padding:48px 32px 0}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--c-muted);text-decoration:none}
+.back-link:hover{color:var(--c-main)}
+
+/* 正文 */
+main{max-width:var(--page-w);margin:0 auto;padding:24px 32px 64px}
+main p{margin:0 0 1.1em;font-size:1rem;line-height:2}
+main strong{font-weight:700}
+main p[data-kind="位置"]{color:var(--c-muted);font-size:.76rem;letter-spacing:.08em;font-weight:500;line-height:1.7;margin:0 0 14px}
+main h1{font-family:'Shippori Mincho',serif;font-size:2.15rem;line-height:1.4;font-weight:700;color:var(--c-title);margin:0 0 24px}
+main h2{font-family:'Shippori Mincho',serif;font-size:1.5rem;line-height:1.5;color:var(--c-head);margin:40px 0 16px}
+main p[data-kind="眉標"]{color:var(--c-main);font-size:.78rem;font-weight:700;letter-spacing:.08em;margin:56px 0 4px}
+main p[data-kind="導言"]{font-size:1.04rem;line-height:2;margin-bottom:1.2em}
+main p[data-kind="段"]{position:relative;margin:64px 0 20px;padding:28px 0 0 16px;border-top:1px solid var(--c-border);font-family:'Shippori Mincho',serif;font-size:1.45rem;line-height:1.5;font-weight:700;color:var(--c-head)}
+main p[data-kind="段"]::before{content:"";position:absolute;left:0;top:34px;width:3px;height:1.1em;background:var(--c-bar);border-radius:0 3px 3px 0}
+main ul,main ol{margin:14px 0 18px;padding-left:1.6em;line-height:1.9}
+main li{margin:6px 0}
+main li::marker{color:var(--c-main);font-weight:700}
+main blockquote{margin:22px 0;padding:14px 20px;background:var(--c-card);border-left:3px solid var(--c-bar);border-radius:var(--radius)}
+main blockquote p{margin:0}
+main blockquote cite{display:block;color:var(--c-muted);font-size:.88rem;margin-top:6px;font-style:normal}
+main table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:22px 0;background:var(--c-card);font-size:.92rem;line-height:1.7;border-radius:var(--radius)}
+main th,main td{border:1px solid var(--c-border);padding:11px 13px;text-align:left;vertical-align:top;overflow-wrap:anywhere;min-width:5em}
+main th{background:var(--c-surface);color:var(--c-head);font-weight:700}
+main figure{margin:18px 0}
+main figure img{display:block;max-width:100%;height:auto;border:1px solid var(--c-border);border-radius:var(--radius)}
+main figcaption,main p[data-kind="註"],main p[data-kind="圖說"]{color:var(--c-muted);font-size:.88rem;line-height:1.8}
+main p[data-kind="圖說"]{margin-top:-6px}
+main details{margin:16px 0;background:var(--c-tint2);border:1px solid var(--c-tint-line);border-radius:var(--radius);overflow:hidden}
+main summary{cursor:pointer;padding:12px 18px;font-weight:700;color:#126775;list-style:none}
+main summary::-webkit-details-marker{display:none}
+main summary::before{content:"▸";display:inline-block;width:1.1em;color:var(--c-main);transition:transform .2s}
+main details[open] summary::before{transform:rotate(90deg)}
+main details>*:not(summary){margin-left:18px;margin-right:18px}
+main details>*:last-child{margin-bottom:16px}
+main details[open]{background:var(--c-card)}
+
+/* 操作型講義的區塊：編號、色塊都從屬性畫，不往正文加字 */
+main section[data-kind="步驟"]{position:relative;margin:20px 0;padding:24px 28px 8px 76px;background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius)}
+main section[data-kind="步驟"]::before{content:attr(data-label);position:absolute;left:24px;top:24px;width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%;background:var(--c-main);color:#fff;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+main section[data-kind="步驟"] h3{font-family:'Shippori Mincho',serif;margin:2px 0 12px;font-size:1.15rem;line-height:1.6;color:var(--c-head)}
+main p[data-kind="看到"]{background:#eef7f7;border:1px solid #cae2e3;border-left:3px solid var(--c-bar);padding:10px 16px;border-radius:var(--radius);font-size:.95rem;line-height:1.85}
+main section[data-kind="重點"]{margin:22px 0;padding:18px 22px 4px;background:var(--c-tint2);border:1px solid var(--c-tint-line);border-radius:var(--radius)}
+main p[data-kind="範例"]{background:var(--c-surface);border:1px dashed #cfdce7;padding:12px 16px;border-radius:var(--radius);font-size:.95rem;line-height:1.85}
+main section[data-kind="讀完之後"]{margin-top:64px;padding:26px 30px 10px;background:var(--c-tint2);border:1px solid var(--c-tint-line);border-radius:var(--radius)}
+main pre[data-kind="複製"]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--c-code);color:#edf4f7;padding:20px 24px;border-radius:var(--radius);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;line-height:1.8;margin:0}
+.full-prompt-wrap{position:relative;margin:16px 0}
+.full-prompt-wrap pre[data-kind="複製"]{padding-top:44px}
+.copy-btn-tl{position:absolute;top:10px;right:10px;padding:5px 12px;background:var(--c-main);color:#fff;border:none;border-radius:var(--radius-sm);font-size:.75rem;font-family:inherit;cursor:pointer;font-weight:500;z-index:2;transition:background .2s}
+.copy-btn-tl:hover{background:var(--c-main-dark)}
+.copy-btn-tl.copied{background:#42766f}
+main a[data-kind="按鈕"]{display:inline-block;padding:9px 20px;background:var(--c-main);color:#fff;border-radius:var(--radius-sm);text-decoration:none;font-weight:700}
+main a[data-kind="按鈕"]:hover{background:var(--c-main-dark);color:#fff}
+/* 範例框：沒有 data-kind 的 pre（AI 回答範例、信件範例），淺色框、一般字體、自動換行 */
+main pre:not([data-kind]){white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0 20px;padding:16px 20px;background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-faint);border-radius:var(--radius);font-family:inherit;font-size:.95rem;line-height:1.85;color:var(--c-text)}
+main code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--c-surface);padding:1px 6px;border-radius:3px;overflow-wrap:anywhere}
+main pre code{background:none;padding:0}
+main code[data-kind="複製"]{border:1px solid var(--c-border)}
+main span[data-kind="色票"]{display:inline-block;width:1em;height:1em;vertical-align:-.12em;margin-right:4px;border:1px solid var(--c-border);border-radius:3px;background:var(--sw,transparent)}
+main figure[data-kind="長條"]{background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:18px 20px}
+main figure[data-kind="長條"] ol{list-style:none;margin:0;padding:0}
+main figure[data-kind="長條"] li{margin:10px 0;font-size:.92rem}
+main figure[data-kind="長條"] li::before{content:"";display:block;height:22px;background:var(--c-main);border-radius:3px;width:var(--w,0);margin-bottom:4px}
+main figure[data-kind="互動"]{padding:14px 18px;background:var(--c-card);border:2px dashed var(--c-border);border-radius:var(--radius)}
+
+/* 上一篇／下一篇與頁尾：比照本課既有頁面 */
+.lesson-nav{max-width:var(--page-w);margin:0 auto;padding:0 32px 64px;display:flex;gap:14px}
+.lesson-nav:empty{display:none}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:14px 20px;background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);text-decoration:none;color:var(--c-text);font-size:.9rem;transition:border-color .2s;flex:1;min-width:0}
+.nav-btn:hover{border-color:var(--c-main);color:var(--c-text)}
+.nav-btn.next{justify-content:flex-end;text-align:right}
+.nav-btn-label{font-size:.72rem;color:var(--c-muted);margin-bottom:2px}
+.nav-btn-title{font-weight:500}
+.nav-gap{flex:1}
+.footer{border-top:1px solid var(--c-border);background:#f2f6f9;padding:24px 48px;display:flex;align-items:center;gap:16px}
+.footer-logo{font-family:'Shippori Mincho',serif;font-size:.9rem;font-weight:700;color:var(--c-muted)}
+.footer-note{font-size:.75rem;color:var(--c-muted)}
+.toast{position:fixed;bottom:28px;right:28px;background:var(--c-text);color:#fff;padding:10px 18px;border-radius:var(--radius-sm);font-size:.8rem;font-weight:500;transform:translateY(60px);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1);z-index:999;pointer-events:none}
+.toast.show{transform:none;opacity:1}
+
+@media(max-width:1024px){.topbar{padding:0 32px}}
+@media(max-width:768px){
+.topbar{padding:0 16px;gap:8px}.topbar-sub,.topbar-divider{display:none}
+.page-head{padding:32px 20px 0}
+main{padding:20px 20px 48px}
+main h1{font-size:1.65rem}
+main p{font-size:.96rem;line-height:1.9}
+main p[data-kind="段"]{font-size:1.25rem;margin-top:52px;padding-top:24px}
+main p[data-kind="段"]::before{top:29px}
+main section[data-kind="步驟"]{padding:62px 18px 6px}
+main section[data-kind="步驟"]::before{left:18px;top:18px}
+main pre:not([data-kind]){padding:14px 16px;font-size:.92rem}
+main section[data-kind="讀完之後"]{padding:22px 20px 6px}
+main th,main td{padding:8px}
+main pre[data-kind="複製"]{padding:44px 14px 14px}
+.lesson-nav{padding:0 20px 48px;flex-direction:column}.nav-btn{flex:none}.nav-gap{display:none}
+.footer{padding:20px;flex-wrap:wrap;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{.topbar,.progress-strip,.lesson-nav,.copy-btn-tl,.toast,.back-link{display:none!important}body{background:#fff}main section[data-kind="步驟"]{break-inside:avoid}}
+</style>
+<link href="../assets/coldtone-reading.css" rel="stylesheet">
+</head>
+<body>
+<style id="_gs">
+#_gate{position:fixed;inset:0;z-index:9999;background:#f5f3ee;display:flex;align-items:center;justify-content:center;font-family:'Noto Sans TC',sans-serif}
+#_gate-box{width:100%;max-width:340px;padding:48px 36px;background:#fff;border:1px solid #d8d4cb;border-radius:6px;text-align:center}
+#_gate-title{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;color:#2c2b28;margin-bottom:8px}
+#_gate-sub{font-size:.8rem;color:#8c8880;margin-bottom:28px;line-height:1.7}
+#_gate-input{width:100%;padding:10px 14px;border:1px solid #d8d4cb;border-radius:6px;font-size:.95rem;font-family:inherit;background:#f5f3ee;color:#2c2b28;outline:none;text-align:center;letter-spacing:.15em;box-sizing:border-box}
+#_gate-input:focus{border-color:#6b7fa3;background:#fff}
+#_gate-btn{margin-top:12px;width:100%;padding:11px;background:#6b7fa3;color:#fff;border:none;border-radius:6px;font-size:.85rem;font-family:inherit;cursor:pointer;transition:background .2s}
+#_gate-btn:hover{background:#5c6f91}
+#_gate-err{font-size:.75rem;color:#b5703a;margin-top:10px;min-height:16px}
+</style>
+<div id="_gate">
+  <div id="_gate-box">
+    <div id="_gate-title">弄一下工作室</div>
+    <div id="_gate-sub">課程專屬講義<br>請輸入課程密碼</div>
+    <input id="_gate-input" type="password" placeholder="••••••••" autocomplete="off">
+    <button id="_gate-btn" onclick="_gc()">進入課程</button>
+    <div id="_gate-err"></div>
+  </div>
+</div>
+<script>
+(function(){const K='gen36_auth',H='2eeb336fddc0ac7aa5ce7ff9aa2b3a51db0f7ad83fd07d4e7d877dfc1d2b9089';if(localStorage.getItem(K)==='1')sessionStorage.setItem(K,'1');if(sessionStorage.getItem(K)==='1'){var g=document.getElementById('_gate');if(g)g.style.display='none';return}async function _gc(){var v=document.getElementById('_gate-input').value,buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)),hex=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hex===H){sessionStorage.setItem(K,'1');document.getElementById('_gate').style.display='none'}else{document.getElementById('_gate-err').textContent='密碼錯誤，請再試一次'}}window._gc=_gc;document.getElementById('_gate-input').addEventListener('keydown',function(e){if(e.key==='Enter')_gc()})})()</script>
+
+<a href="#main" class="skip-link">跳至主要內容</a>
+<header class="topbar">
+  <a class="logo" href="../../../index.html">弄一下工作室</a>
+  <div class="topbar-divider"></div>
+  <div class="topbar-sub">生成式 AI 工作應用班（36h）</div>
+  <div class="spacer"></div>
+  <div class="topbar-tag" id="navtag"></div>
+</header>
+<div class="progress-strip" role="progressbar" aria-label="閱讀進度" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="prog"></div></div>
+<div class="page-head"><a class="back-link" href="../index.html"><span aria-hidden="true">←</span> 返回課程總覽</a></div>
+<main id="main" data-正文>
+<p data-kind="位置">生成式 AI 工作應用班｜Part 5 用 AI 整理訊息，交給 Make 自動處理｜5-4（第一篇）</p>
+<h1>流程出錯時，先請 AI 讀懂錯誤訊息：哪一步出錯、哪些已經做完</h1>
+<p data-kind="導言">5-3 做完，5-1-1 那張表的六步都交給了流程和 AI。可是流程不會永遠順利：Gemini 的免費額度一分鐘只能回答 15 次，Google 的連線可能失效，也可能有人把「處理紀錄」分頁改了名字。只要中間一步出錯，流程就停在那裡，畫面上留下一段英文的錯誤訊息。</p>
+<p>5-4 分成兩篇。你現在讀的是第一篇：先在 AI 對話工具裡，把「讀錯誤訊息」的指示試穩，讓 AI 替你說清楚哪一步出錯、哪些已經做完、該怎麼修。下一篇，再到 Make 裡實際製造一次錯誤，從出錯的那一步接著跑。</p>
+<p><strong>讀完這一篇，你會學會</strong>：流程出錯時，先分清楚哪些步驟已經做完、哪些還沒做；並寫一段指示，請 AI 把看不懂的錯誤訊息翻成白話、說出怎麼修。</p>
+
+<p data-kind="段">出錯時，最要緊的是分清楚做到哪裡</p>
+<p>你可能遇過這種事：網路轉帳按下確認，畫面卻跳出錯誤。這時最怕的不是錯誤本身，而是不知道錢到底轉出去了沒。如果沒想清楚就再按一次，可能同一筆錢轉了兩次。</p>
+<p>流程出錯也一樣。一張需求單要走好幾步：判斷部門、寫摘要、寫處理紀錄、寄通知。錯誤發生在中間時，前面的步驟已經做完了，後面的還沒做。如果直接從頭再跑一次，已經做過的步驟會再做一次：同一張單在處理紀錄多一列，負責的人收到第二封一樣的通知。</p>
+<p>例如一次跑了禾光的 8 張單，在第 6 張許文傑出錯。如果從頭重跑，前五張王小美、陳志明、林佳穎、張書豪、李宜蓁的負責人，會各再收到一封一模一樣的通知。所以出錯時的第一件事，不是馬上重跑，而是先分清楚：哪一步出錯，哪些已經做完、不能再做一次。</p>
+
+<p data-kind="段">錯誤訊息看不懂，交給 AI 翻成白話</p>
+<p>Make 的錯誤訊息大多是英文，夾著程式用的代碼，例如：</p>
+<p data-kind="範例">400: INVALID_ARGUMENT - Unable to parse range: '處理紀錄'!A1</p>
+<p>這一行的意思其實是「找不到叫『處理紀錄』的分頁」，但第一次看的人很難看出來。這正是 AI 擅長的事：讀懂一段不熟悉的文字，用你聽得懂的話說出來。</p>
+<p>不過，AI 只看得到你貼給它的東西。它不知道你的流程有哪幾步，也不知道這次哪幾步已經打勾。只貼錯誤訊息，它只能猜；猜錯了，你照著它的話從頭重跑，就又回到重複寄信的問題。所以給 AI 的指示，除了錯誤訊息，還要一起給兩樣東西：流程的順序，和這次每一步的狀態。這和 5-2-1、5-3-1 是同一件事：AI 不知道的，要寫給它。</p>
+<p>真的出錯時，每一步的狀態在 Make 的流程畫面上就看得到：按 Run once 之後，每個模組右上角會出現一個小泡泡。做完的模組，泡泡裡是打勾和次數；出錯的模組，會標成橘色的 Warning 或紅色的 Error；沒有執行到的模組，什麼都沒有。照著這些標記，就能寫出「這次每一步的狀態」。這一篇先用寫好的狀態練習，下一篇流程真的出錯時，你要自己看畫面填。</p>
+
+<p data-kind="段">開始動手</p>
+<p>動手前先知道兩件事。</p>
+<ul>
+<li><strong>要用的指示</strong>：下面複製框裡是一段寫好的指示，要 AI 依序回答四個問題。最後三段「流程的順序」「這次每一步的狀態」「錯誤訊息」，每次換成那一次的內容。</li>
+<li><strong>要試的錯誤</strong>：需求單流程最常遇到的三種錯誤：分頁名稱不對、Google 連線失效、Gemini 一分鐘內回答太多次。</li>
+</ul>
+<pre data-kind="複製">你是協助我處理 Make 流程錯誤的助理。下面是一次執行的紀錄。只根據我貼的內容回答，沒寫到的不要猜；看不出來的，直接說看不出來。
+
+請依序回答：
+1. 哪一步出錯？用一般人聽得懂的話說明錯誤訊息的意思。
+2. 哪些步驟已經做完？這些步驟不要再做一次。
+3. 要怎麼修？
+4. 修好之後，要從哪一步接著做？
+
+流程的順序：
+
+這次每一步的狀態：
+
+錯誤訊息：</pre>
+
+<section data-kind="步驟" data-label="1">
+<h3>用第一種錯誤試一次：分頁名稱不對</h3>
+<ul>
+<li>打開你平常用的 AI 對話工具，開一個新對話。</li>
+<li>按上面複製框的「複製」，貼進輸入框。</li>
+<li>在最後三段的冒號後面，照下面填好，按送出。</li>
+</ul>
+<p data-kind="範例">流程的順序：監看表單回覆的新列 → AI 判斷部門 → AI 寫摘要與缺的資料 → 分路（部門那條路：寫處理紀錄 → 寄通知給負責人；缺資料那條路：AI 寫補件信 → 存草稿）<br>這次每一步的狀態：監看 ✓、AI 判斷部門 ✓、AI 寫摘要 ✓、分路 ✓、寫處理紀錄 出錯、寄通知 沒有執行、缺資料那條路 沒有走（這張單不缺資料）<br>錯誤訊息：400: INVALID_ARGUMENT - Unable to parse range: '處理紀錄'!A1</p>
+<p data-kind="看到">做完會看到：AI 分四段回答。大概會說：出錯的是寫處理紀錄，因為找不到叫「處理紀錄」的分頁，可能被改名或刪掉了；判斷部門、寫摘要、分路已經做完，不要再做；把分頁名稱改回「處理紀錄」，再從寫處理紀錄那一步接著做。</p>
+</section>
+
+<section data-kind="步驟" data-label="2">
+<h3>再試另外兩種錯誤</h3>
+<ul>
+<li>開一個新對話，貼上同一段指示，最後三段照下表的第二種填好，按送出。</li>
+<li>再開一個新對話，照第三種試一次。</li>
+<li>把 AI 說的「要怎麼修」，記在下表右邊那一欄。</li>
+</ul>
+<table>
+<thead><tr><th>錯誤</th><th>這次每一步的狀態</th><th>錯誤訊息</th><th>AI 說要怎麼修</th></tr></thead>
+<tbody>
+<tr><td>第二種：Google 連線失效</td><td>流程一開始就停了，所有步驟都沒有執行</td><td>Failed to verify connection 'Google 連線（練習）'. Account error (invalid_grant)</td><td></td></tr>
+<tr><td>第三種：Gemini 回答太多次</td><td>前 5 張單全部完成；第 6 張：監看 ✓、AI 判斷部門 ✓、AI 寫摘要 出錯，後面沒有執行</td><td>[429] You exceeded your current quota, please check your plan and billing details. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite. Please retry in 37.5s.</td><td></td></tr>
+</tbody>
+</table>
+<p>「流程的順序」三種錯誤都一樣，照第 1 步那一段填就好。</p>
+</section>
+
+<section data-kind="步驟" data-label="3">
+<h3>檢查 AI 的回答</h3>
+<ul>
+<li>看第 2 個問題：AI 說已經做完的步驟，和你貼的狀態對得上嗎？</li>
+<li>如果 AI 叫你「從頭再跑一次」，但前面有步驟已經打勾，在同一個對話接著問：<code>前面已經做完的步驟，再跑一次會怎樣？</code></li>
+<li>如果 AI 說了你貼的內容裡沒有的事（例如自己猜是哪個帳號出問題），記下來，下一步改指示。</li>
+</ul>
+<p>三種錯誤的修法其實都很短，可以拿來對照 AI 說得對不對：分頁名稱不對，就把名稱改回來；Google 連線失效，就到 Make 左邊的 Credentials，找到那條連線，按旁邊的 ⋮，選 Reauthorize（重新授權），再用 Google 帳號登入一次；Gemini 回答太多次，就等一分鐘，再從出錯的那一步接著做，以後一次不要送太多張單。</p>
+<p data-kind="看到">做完會看到：三種錯誤，AI 都說得出哪一步出錯、哪些已經做完，以及一句你看得懂的修法。</p>
+</section>
+
+<section data-kind="步驟" data-label="4">
+<h3>不穩的地方，改指示再試</h3>
+<ul>
+<li>如果 AI 會自己猜沒寫到的事，在指示開頭那句「沒寫到的不要猜」後面，補一句你遇到的例子。</li>
+<li>如果 AI 的回答太長、看不出重點，在「請依序回答」上面加一句：<code>每一題用兩句話以內回答。</code></li>
+<li>改完之後，三種錯誤都重試一次。</li>
+</ul>
+</section>
+
+<section data-kind="步驟" data-label="5">
+<h3>把指示存起來</h3>
+<ul>
+<li>把最後版本的指示，貼到存指示的那份文件，標題打 <code>讀錯誤訊息</code>。</li>
+</ul>
+<p data-kind="看到">做完會看到：你的文件裡多了一段指示。下一篇流程真的出錯時，就用它來讀錯誤訊息。</p>
+</section>
+
+<section data-kind="讀完之後">
+<p>不看講義，試著用自己的話回答：</p>
+<ol>
+<li>流程中途出錯，為什麼不能直接從頭再跑一次？</li>
+<li>請 AI 讀錯誤訊息時，除了錯誤訊息，還要給它哪兩樣東西？為什麼？</li>
+<li>Google 連線失效和 Gemini 回答太多次，修法有什麼不一樣？</li>
+</ol>
+</section>
+
+<h3>接下來</h3>
+<p>把這段指示留在文件裡。5-4 的第二篇，要回到需求單流程，打開一個設定，讓 Make 在出錯時把那一張單先存起來；再故意讓流程出一次錯，用這段指示讀懂錯誤，修好之後，從出錯的那一步接著跑。</p>
+
+</main>
+<nav class="lesson-nav" id="pagenav" aria-label="上一篇與下一篇"></nav>
+<footer class="footer">
+  <div class="footer-logo">弄一下工作室</div>
+  <div class="footer-note">生成式 AI 工作應用班（36h）</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+// 長條：依 data-value 畫相對長度。數字只從定稿讀，模板不寫任何數字。
+document.querySelectorAll('figure[data-kind="長條"]').forEach(function(fig){
+  var items=[].slice.call(fig.querySelectorAll('li[data-value]'));
+  var max=Math.max.apply(null,items.map(function(li){return +li.dataset.value||0}));
+  items.forEach(function(li){var v=+li.dataset.value||0;li.style.setProperty('--w',Math.max(v/max*100,1.5)+'%')});
+});
+// 色票：依 data-value（6 碼色碼，不含 #）上色。
+document.querySelectorAll('span[data-kind="色票"]').forEach(function(s){
+  var v=s.dataset.value||'';if(/^[0-9A-Fa-f]{6}$/.test(v))s.style.setProperty('--sw','#'+v);
+});
+// 閱讀進度條
+(function(){
+  var fill=document.getElementById('prog');
+  window.addEventListener('scroll',function(){var h=document.documentElement,m=h.scrollHeight-h.clientHeight;fill.style.width=(m>0?h.scrollTop/m*100:0)+'%'},{passive:true});
+})();
+// 提示訊息
+function showToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000)}
+// 複製區塊：執行時包一層並加上複製鈕（原始檔正文不變）
+document.querySelectorAll('main pre[data-kind="複製"]').forEach(function(pre){
+  var wrap=document.createElement('div');wrap.className='full-prompt-wrap';
+  pre.parentNode.insertBefore(wrap,pre);wrap.appendChild(pre);
+  var btn=document.createElement('button');btn.type='button';btn.className='copy-btn-tl';btn.textContent='複製';
+  btn.addEventListener('click',function(){
+    if(!navigator.clipboard)return;
+    navigator.clipboard.writeText(pre.innerText).then(function(){
+      btn.textContent='✓ 已複製';btn.classList.add('copied');showToast('已複製到剪貼簿');
+      setTimeout(function(){btn.textContent='複製';btn.classList.remove('copied')},1800);
+    });
+  });
+  wrap.appendChild(btn);
+});
+</script>
+<script>
+// 導覽表：上架檔名、按鈕名稱（照抄定稿位置字最後一段）。查不到檔名就不顯示。
+(function(){
+var P=[["CH5-1-1.html","5-1（第一篇）"],["CH5-1-2.html","5-1（第二篇）"],["CH5-2-1.html","5-2（第一篇）"],["CH5-2-2.html","5-2（第二篇）"],["CH5-3-1.html","5-3（第一篇）"],["CH5-3-2.html","5-3（第二篇）"],["CH5-3-3.html","5-3（第三篇）"],["CH5-4-1.html","5-4（第一篇）"],["CH5-4-2.html","5-4（第二篇）"]];
+var f=location.pathname.split("/").pop();
+var i=P.findIndex(function(x){return x[0]===f;});
+if(i<0)return;
+document.getElementById("navtag").textContent=P[i][1];
+// 已讀紀錄：與本課其他頁相同的 gen36-visited，供課程總覽計算進度
+try{var k="gen36-visited",d=location.pathname.split("/").slice(-2).join("/"),v=JSON.parse(localStorage.getItem(k)||"[]");if(v.indexOf(d)===-1){v.push(d);localStorage.setItem(k,JSON.stringify(v));}}catch(e){}
+function btn(x,next){
+  var a=document.createElement("a");a.className="nav-btn"+(next?" next nav-next":" nav-prev");a.href=x[0];
+  a.setAttribute("data-nav-role",next?"next":"prev");
+  var box=document.createElement("div"),lb=document.createElement("div"),tt=document.createElement("div");
+  lb.className="nav-btn-label";lb.textContent=next?"下一篇 →":"← 上一篇";
+  tt.className="nav-btn-title";tt.textContent=x[1];
+  box.appendChild(lb);box.appendChild(tt);a.appendChild(box);return a;
+}
+function gap(){var s=document.createElement("div");s.className="nav-gap";return s;}
+var n=document.getElementById("pagenav");
+n.appendChild(i>0?btn(P[i-1],false):gap());
+n.appendChild(i<P.length-1?btn(P[i+1],true):gap());
+})();
+</script>
+</body>
+</html>
