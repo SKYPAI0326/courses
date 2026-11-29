@@ -3,7 +3,7 @@
 loop-dispatch.py — 循環作業夜班派工入口
 -----------------------------------------------------------
 依 `_規範/循環作業.md`：列出各佇列可交給夜班的卡；指定卡片時，從 origin/main
-開 worktree、啟動全新 Codex session 執行該卡，回報存到主 checkout 的
+開 worktree、啟動全新 Claude Code session（headless）執行該卡，回報存到主 checkout 的
 `_local/night-reports/`，並在 `log.tsv` 記一筆量測。不 push、不 merge。
 
 使用：
@@ -12,6 +12,7 @@ loop-dispatch.py — 循環作業夜班派工入口
   python3 docs/loop-dispatch.py --run T-03 --dry-run   # 只印出將執行的動作
 """
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -101,23 +102,28 @@ def main() -> int:
         return 1
 
     stamp = date.today().strftime("%Y%m%d")
-    branch = f"codex/night-{cid.lower()}-{stamp}"
+    branch = f"claude/night-{cid.lower()}-{stamp}"
     worktree = root / ".claude" / "worktrees" / f"night-{cid.lower()}-{stamp}"
     reports = root / "_local" / "night-reports"
     report = reports / f"{stamp}-{cid}.txt"
     prompt = (
-        f"你是本 repository 的夜班執行者。依載入的 AGENTS.md 與它指向的規範，只執行佇列 {queue} 的卡 {cid}。"
+        f"你是本 repository 的夜班執行者。先讀根目錄 AGENTS.md、courses/AGENTS.md 與 _規範/循環作業.md，"
+        f"依它們指向的規範，只執行佇列 {queue} 的卡 {cid}。"
         f"你目前已在從 origin/main 開出的 worktree（分支 {branch}）。不得 push、不得 merge。"
         "最終回報依規範的卡片格式，列出實際變動、驗收逐項結果與狀態，範圍外發現寫成新卡建議。"
     )
     steps = [
         ["git", "-C", str(root), "fetch", "-q", "origin", "main"],
         ["git", "-C", str(root), "worktree", "add", "-q", "-b", branch, str(worktree), "origin/main"],
-        ["codex", "exec", "--ephemeral", "--color", "never", "-s", "workspace-write", "-C", str(worktree), prompt],
+        # prompt 走 stdin：--disallowedTools 是可變長度參數，放在命令列尾端會吃掉 prompt。
+        # ask 規則（rm、git push 等）在 -p 無人可答會直接拒絕；push、merge 另以 disallowedTools 擋死。
+        ["claude", "-p", "--permission-mode", "auto", "--no-session-persistence", "--strict-mcp-config",
+         "--output-format", "json", "--disallowedTools", "Bash(git push*)", "Bash(git merge*)"],
     ]
     if args.dry_run:
         for step in steps:
-            print(" ".join(step[:-1] + [repr(step[-1])]) if step[0] == "codex" else " ".join(step))
+            print(" ".join(step))
+        print(f"（在 {worktree} 執行，prompt 由 stdin 送入）{prompt!r}")
         print(f"回報：{report}")
         return 0
 
@@ -125,10 +131,15 @@ def main() -> int:
     for step in steps[:2]:
         subprocess.run(step, check=True)
     started = time.time()
-    with report.open("w", encoding="utf-8") as fh:
-        result = subprocess.run(steps[2], stdout=fh, stderr=subprocess.STDOUT, timeout=3600)
-    text = report.read_text(encoding="utf-8")
-    tokens = re.findall(r"tokens used\n([\d,]+)", text)
+    result = subprocess.run(steps[2], input=prompt, capture_output=True, text=True, cwd=worktree, timeout=3600)
+    try:
+        out = json.loads(result.stdout)
+        usage = out.get("usage", {})
+        tokens = [f"{sum(usage.get(k, 0) for k in ('input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')):,}"]
+        report.write_text(out.get("result", "") + (f"\n\n[stderr]\n{result.stderr}" if result.stderr else ""), encoding="utf-8")
+    except json.JSONDecodeError:
+        tokens = []
+        report.write_text(result.stdout + result.stderr, encoding="utf-8")
     commits = subprocess.run(["git", "-C", str(worktree), "log", "--oneline", "origin/main..HEAD"],
                              capture_output=True, text=True).stdout.strip().splitlines()
     log = reports / "log.tsv"
