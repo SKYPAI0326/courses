@@ -1,5 +1,6 @@
 // 示範資料：重新整理後回到這份預設資料。
 // status：overdue 逾期、today 今天到期、progress 進行中；done 為 true 時一律顯示「已完成」。
+// comments：[留言的人, 內容]，沒寫的任務視為沒有留言。
 const ME = '小晴';
 const tasks = [
   {
@@ -8,7 +9,8 @@ const tasks = [
     status: 'overdue', lateLabel: '逾期 1 天', due: '週二 18:00', dueNote: '（已逾期 1 天）',
     people: ['小晴', '小安'], project: '官網改版',
     checklist: [['匯出設計稿 PNG', true], ['寫好規格說明', true], ['檢查切圖命名', false], ['寄給客戶確認', false]],
-    files: [['登入畫面 v3.fig', '2.4 MB'], ['規格說明.pdf', '860 KB']], done: false
+    files: [['登入畫面 v3.fig', '2.4 MB'], ['規格說明.pdf', '860 KB']], done: false,
+    comments: [['小安', '客戶希望週三前拿到，PNG 要匯出 2 倍。']]
   },
   {
     id: 'A-097', title: '確認首頁格線與跨欄', summary: '手機四欄、桌面十二欄，主區跨 8 欄',
@@ -63,6 +65,15 @@ const tasks = [
   }
 ];
 
+// 行事曆的今日提醒（和 Figma 桌面版「今日提醒」同一份資料）
+const reminders = [
+  ['09:30', '和客戶確認交付格式', ''],
+  ['13:00', '設計檢查會議', ''],
+  ['17:00', '首頁格線截止', 'is-warning']
+];
+const TEAM = ['小晴', '小安', '小宇'];
+const DUE_OPTIONS = { today: ['今天 18:00', 'today'], tomorrow: ['明天 18:00', 'progress'], friday: ['週五 18:00', 'progress'] };
+
 const filters = [
   { key: 'all', label: '全部', test: () => true },
   { key: 'today', label: '今天', test: task => !task.done && task.status === 'today' },
@@ -77,11 +88,16 @@ const badgeInfo = {
 };
 
 const $ = selector => document.querySelector(selector);
-const dialog = $('#confirm-dialog');
+const confirmDialog = $('#confirm-dialog');
+const infoDialog = $('#info-dialog');
+const TAB_SCREENS = ['list-screen', 'tasks-screen', 'calendar-screen', 'profile-screen'];
+const ALL_SCREENS = ['login-screen', ...TAB_SCREENS, 'detail-screen', 'notify-screen', 'new-task-screen'];
 let selectedTask = null;
 let currentFilter = 'all';
+let currentTab = 'list-screen';
 let toastTimer;
 
+/* ---------- 小工具 ---------- */
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -106,25 +122,81 @@ function avatars(people) {
   people.forEach(name => box.append(el('span', 'avatar avatar-32', name.slice(-1))));
   return box;
 }
-
-function showScreen(id) {
-  ['login-screen', 'list-screen', 'detail-screen'].forEach(name => { $('#' + name).hidden = name !== id; });
-  $('#bottom-nav').hidden = id !== 'list-screen';
-  $('#fab').hidden = id !== 'list-screen';
-  window.scrollTo(0, 0);
+function others(task) {
+  return task.people.filter(name => name !== ME);
+}
+function showToast(message) {
+  $('#feedback-text').textContent = message;
+  $('#feedback').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('#feedback').hidden = true; }, 4000);
 }
 
+/* ---------- 換畫面 ---------- */
+function showScreen(id) {
+  ALL_SCREENS.forEach(name => { $('#' + name).hidden = name !== id; });
+  const isTab = TAB_SCREENS.includes(id);
+  if (isTab) currentTab = id;
+  $('#bottom-nav').hidden = !isTab;
+  $('#fab').hidden = !(id === 'list-screen' || id === 'tasks-screen');
+  document.querySelectorAll('[data-tab]').forEach(tab => {
+    tab.setAttribute('aria-current', tab.dataset.tab === id ? 'page' : 'false');
+  });
+  window.scrollTo(0, 0);
+}
+const renderers = {
+  'list-screen': renderList,
+  'tasks-screen': renderTasks,
+  'calendar-screen': renderCalendar,
+  'profile-screen': renderProfile
+};
+function openTab(id) {
+  renderers[id]();
+  showScreen(id);
+}
+
+/* ---------- 任務卡（首頁與任務分頁共用） ---------- */
+function taskCard(task) {
+  const card = el('button', 'task-card' + (task.done ? ' is-done' : ''));
+  card.type = 'button';
+  card.setAttribute('aria-label', `查看任務：${task.title}，${badgeInfo[task.done ? 'done' : task.status](task)[1]}，期限 ${task.due}`);
+
+  const top = el('span', 'task-top');
+  top.append(badge(task), el('span', 'type-caption muted', '#' + task.id));
+
+  const text = el('span', 'task-text');
+  text.append(el('span', 'task-title', task.title), el('span', 'task-desc', task.summary));
+
+  const bottom = el('span', 'task-bottom');
+  const due = el('span', 'due' + (!task.done && task.status === 'overdue' ? ' is-late' : ''));
+  due.append(icon('clock', 16), document.createTextNode(task.due));
+  bottom.append(avatars(task.people), due);
+  if (task.done) {
+    // 已完成的勾選圖案用交付包裡的透明 PNG 徽章
+    const img = el('img', 'done-badge');
+    img.src = 'assets/status-badge.png';
+    img.alt = '';
+    bottom.append(img);
+  } else {
+    bottom.append(el('span', 'check-box-static'));
+  }
+
+  card.append(top, text, bottom);
+  card.addEventListener('click', () => openDetail(task));
+  return card;
+}
+
+/* ---------- ② 首頁（待處理清單） ---------- */
 function renderSummary() {
   const done = tasks.filter(task => task.done).length;
   const pending = tasks.filter(task => !task.done);
   $('#done-count').textContent = done;
   $('#total-count').textContent = `/ ${tasks.length} 件已完成`;
-  $('#week-progress').style.width = (done / tasks.length * 100) + '%';
+  $('#week-progress').style.width = (tasks.length ? done / tasks.length * 100 : 0) + '%';
   $('#stat-today').textContent = pending.filter(task => task.status === 'today').length;
   $('#stat-overdue').textContent = pending.filter(task => task.status === 'overdue').length;
   $('#stat-progress').textContent = pending.filter(task => task.status === 'progress').length;
 }
-
 function renderFilters() {
   const box = $('#filters');
   box.replaceChildren();
@@ -136,54 +208,102 @@ function renderFilters() {
     box.append(chip);
   });
 }
-
 function renderList() {
   renderSummary();
   renderFilters();
-  const list = $('#task-list');
-  list.replaceChildren();
   const visible = tasks.filter(filters.find(filter => filter.key === currentFilter).test);
+  $('#task-list').replaceChildren(...visible.map(taskCard));
   $('#empty-message').hidden = visible.length !== 0;
-  visible.forEach(task => {
-    const card = el('button', 'task-card' + (task.done ? ' is-done' : ''));
-    card.type = 'button';
-    card.setAttribute('aria-label', `查看任務：${task.title}，${badgeInfo[task.done ? 'done' : task.status](task)[1]}，期限 ${task.due}`);
-
-    const top = el('span', 'task-top');
-    top.append(badge(task), el('span', 'type-caption muted', '#' + task.id));
-
-    const text = el('span', 'task-text');
-    text.append(el('span', 'task-title', task.title), el('span', 'task-desc', task.summary));
-
-    const bottom = el('span', 'task-bottom');
-    const due = el('span', 'due' + (!task.done && task.status === 'overdue' ? ' is-late' : ''));
-    due.append(icon('clock', 16), document.createTextNode(task.due));
-    bottom.append(avatars(task.people), due);
-    if (task.done) {
-      // 已完成的勾選圖案用交付包裡的透明 PNG 徽章
-      const img = el('img', 'done-badge');
-      img.src = 'assets/status-badge.png';
-      img.alt = '';
-      bottom.append(img);
-    } else {
-      bottom.append(el('span', 'check-box-static'));
-    }
-
-    card.append(top, text, bottom);
-    card.addEventListener('click', () => openDetail(task));
-    list.append(card);
-  });
 }
 
-function openList() {
-  renderList();
-  showScreen('list-screen');
+/* ---------- 任務分頁 ---------- */
+function renderTasks() {
+  const pending = tasks.filter(task => !task.done);
+  const done = tasks.filter(task => task.done);
+  $('#tasks-pending-count').textContent = `${pending.length} 件`;
+  $('#tasks-done-count').textContent = `${done.length} 件`;
+  $('#tasks-pending').replaceChildren(...pending.map(taskCard));
+  $('#tasks-done').replaceChildren(...done.map(taskCard));
 }
 
+/* ---------- 行事曆分頁 ---------- */
+function renderCalendar() {
+  $('#reminders').replaceChildren(...reminders.map(([time, text, tone]) => {
+    const row = el('div', 'row');
+    const timeText = el('span', 'row-time', time);
+    timeText.style.color = tone ? 'var(--warning)' : 'var(--primary)';
+    row.append(el('span', 'reminder-bar ' + tone), timeText, el('span', 'type-body', text));
+    return row;
+  }));
+  const pending = tasks.filter(task => !task.done);
+  const box = $('#deadlines');
+  if (!pending.length) {
+    box.replaceChildren(el('p', 'row muted', '這週的任務都完成了。'));
+    return;
+  }
+  box.replaceChildren(...pending.map(task => {
+    const row = el('button', 'row');
+    row.type = 'button';
+    const due = el('span', 'row-time', task.due);
+    if (task.status === 'overdue') due.style.color = 'var(--error)';
+    const text = el('span', 'row-text');
+    text.append(el('span', 'type-label', task.title), el('span', 'type-caption muted', '#' + task.id));
+    row.append(due, text, badge(task));
+    row.addEventListener('click', () => openDetail(task));
+    return row;
+  }));
+}
+
+/* ---------- 我的分頁 ---------- */
+function renderProfile() {
+  const done = tasks.filter(task => task.done).length;
+  $('#profile-summary').textContent = `本週完成 ${done} / ${tasks.length} 件`;
+  $('#team').replaceChildren(...TEAM.map(name => {
+    const count = tasks.filter(task => !task.done && task.people.includes(name)).length;
+    const row = el('div', 'row');
+    const text = el('span', 'row-text');
+    text.append(el('span', 'type-label', name), el('span', 'type-supporting muted', count ? `${count} 件進行中` : '目前沒有待處理'));
+    row.append(el('span', 'avatar avatar-40', name.slice(-1)), text);
+    return row;
+  }));
+}
+
+/* ---------- 通知 ---------- */
+function renderNotifications() {
+  const items = [];
+  tasks.filter(task => !task.done && task.status === 'overdue').forEach(task => items.push(['flag', 'is-error', `「${task.title}」${task.lateLabel}`, `期限 ${task.due}`, task]));
+  tasks.filter(task => !task.done && task.status === 'today').forEach(task => items.push(['clock', 'is-warning', `「${task.title}」今天到期`, `期限 ${task.due}`, task]));
+  tasks.forEach(task => (task.comments || []).filter(([name]) => name !== ME).forEach(([name, text]) => items.push(['message', '', `${name}在「${task.title}」留言`, text, task])));
+  const box = $('#notifications');
+  if (!items.length) {
+    box.replaceChildren(el('p', 'row muted', '目前沒有新通知。'));
+    return;
+  }
+  box.replaceChildren(...items.map(([iconName, tone, title, sub, task]) => {
+    const row = el('button', 'row');
+    row.type = 'button';
+    const circle = el('span', 'icon-circle ' + tone);
+    circle.append(icon(iconName, 20));
+    const text = el('span', 'row-text');
+    text.append(el('span', 'type-label', title), el('span', 'type-supporting muted', sub));
+    row.append(circle, text);
+    row.addEventListener('click', () => openDetail(task));
+    return row;
+  }));
+}
+
+/* ---------- ③ 任務詳情 ---------- */
+function checklistText(task) {
+  return `${task.checklist.filter(item => item[1]).length} / ${task.checklist.length}`;
+}
+function updateChecklistCount(task) {
+  const checked = task.checklist.filter(item => item[1]).length;
+  $('#checklist-count').textContent = checklistText(task) + ' 完成';
+  $('#checklist-progress').style.width = (task.checklist.length ? checked / task.checklist.length * 100 : 0) + '%';
+}
 function renderChecklist(task) {
-  const box = $('#checklist');
-  box.replaceChildren();
-  task.checklist.forEach((item, index) => {
+  $('#checklist').closest('.stack-12').hidden = task.checklist.length === 0;
+  $('#checklist').replaceChildren(...task.checklist.map((item, index) => {
     const row = el('label', 'check-item');
     const input = el('input', 'checkbox');
     input.type = 'checkbox';
@@ -191,19 +311,24 @@ function renderChecklist(task) {
     input.disabled = task.done;
     input.addEventListener('change', () => { task.checklist[index][1] = input.checked; updateChecklistCount(task); });
     row.append(input, el('span', 'type-body', item[0]));
-    box.append(row);
-  });
+    return row;
+  }));
   updateChecklistCount(task);
 }
-function checklistText(task) {
-  return `${task.checklist.filter(item => item[1]).length} / ${task.checklist.length}`;
+function renderFiles(task) {
+  $('#attachments').hidden = task.files.length === 0;
+  $('#files').replaceChildren(...task.files.map(([name, size]) => {
+    const file = el('button', 'file');
+    file.type = 'button';
+    const iconBox = el('span', 'file-icon');
+    iconBox.append(icon('file', 20));
+    const meta = el('span', 'file-meta');
+    meta.append(el('span', 'type-label-small', name), el('span', 'type-caption muted', size));
+    file.append(iconBox, meta);
+    file.addEventListener('click', () => openFile(task, name, size));
+    return file;
+  }));
 }
-function updateChecklistCount(task) {
-  const checked = task.checklist.filter(item => item[1]).length;
-  $('#checklist-count').textContent = checklistText(task) + ' 完成';
-  $('#checklist-progress').style.width = (checked / task.checklist.length * 100) + '%';
-}
-
 function openDetail(task) {
   selectedTask = task;
   $('#detail-badge').replaceChildren(badge(task));
@@ -217,43 +342,196 @@ function openDetail(task) {
   $('#detail-people').textContent = task.people.join('、');
   $('#detail-project').textContent = task.project;
   renderChecklist(task);
-  $('#attachments').hidden = task.files.length === 0;
-  $('#files').replaceChildren(...task.files.map(([name, size]) => {
-    const file = el('div', 'file');
-    const iconBox = el('span', 'file-icon');
-    iconBox.append(icon('file', 20));
-    const meta = el('span', 'file-meta');
-    meta.append(el('span', 'type-label-small', name), el('span', 'type-caption muted', size));
-    file.append(iconBox, meta);
-    return file;
-  }));
-  const complete = $('#complete-task');
-  complete.disabled = task.done;
+  renderFiles(task);
+  $('#complete-task').disabled = task.done;
   $('#complete-label').textContent = task.done ? '已完成' : '標記為完成';
   showScreen('detail-screen');
 }
 
-function others(task) {
-  return task.people.filter(name => name !== ME);
-}
+/* ---------- ④ 確認完成 ---------- */
 function openConfirm() {
   if (!selectedTask || selectedTask.done) return;
   const notify = others(selectedTask);
   $('#dialog-text').textContent = (notify.length ? `完成後會通知${notify.join('、')}，` : '完成後') + '任務移到「已完成」，需要時可以再打開。';
   $('#dialog-task').textContent = selectedTask.title;
-  $('#dialog-progress').textContent = checklistText(selectedTask);
-  dialog.showModal();
+  $('#dialog-progress').textContent = selectedTask.checklist.length ? checklistText(selectedTask) : '';
+  confirmDialog.showModal();
 }
 
-function showToast(message, withIcon = true) {
-  $('#feedback-text').textContent = message;
-  $('#feedback .icon').style.display = withIcon ? '' : 'none';
-  $('#feedback').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('#feedback').hidden = true; }, 4000);
+/* ---------- 共用對話框：忘記密碼、聯絡管理員、更多、留言、附件 ---------- */
+// actions：[{ label, kind: 'primary' | 'secondary' | 'danger', onClick }]；onClick 回傳 false 時不關閉
+function openInfo({ iconName, tone = '', title, text = '', body = [], actions, stacked = false }) {
+  const iconBox = $('#info-icon');
+  iconBox.hidden = !iconName;
+  iconBox.className = 'dialog-icon' + (tone ? ' ' + tone : '');
+  iconBox.replaceChildren(...(iconName ? [icon(iconName, 32)] : []));
+  $('#info-title').textContent = title;
+  $('#info-text').textContent = text;
+  $('#info-text').hidden = !text;
+  $('#info-body').replaceChildren(...body);
+  const box = $('#info-actions');
+  box.className = 'actions' + (stacked ? ' actions-stack' : '');
+  box.replaceChildren(...actions.map(action => {
+    const button = el('button', 'btn btn-' + (action.kind || 'secondary'), action.label);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      const keepOpen = action.onClick && action.onClick() === false;
+      if (!keepOpen && infoDialog.open) infoDialog.close();
+    });
+    return button;
+  }));
+  if (!infoDialog.open) infoDialog.showModal();
 }
 
-$('#login-form').addEventListener('submit', event => { event.preventDefault(); openList(); });
+function openForgot() {
+  openInfo({
+    iconName: 'mail', title: '重設密碼',
+    text: '我們會把重設連結寄到 xiaoqing@studio.tw，30 分鐘內有效。',
+    actions: [
+      { label: '取消' },
+      { label: '寄出連結', kind: 'primary', onClick: () => showToast('已寄出重設連結到 xiaoqing@studio.tw') }
+    ]
+  });
+}
+function openContact() {
+  openInfo({
+    iconName: 'user', title: '聯絡管理員',
+    text: '工作室帳號由管理員開通，請用以下方式聯絡。',
+    body: [infoRow('user', '管理員', '小安'), infoRow('mail', '信箱', 'admin@studio.tw')],
+    actions: [{ label: '知道了', kind: 'primary' }]
+  });
+}
+function infoRow(iconName, label, value) {
+  const row = el('div', 'dialog-summary');
+  const iconNode = icon(iconName, 20);
+  iconNode.classList.add('muted');
+  row.append(iconNode, el('span', 'type-supporting muted', label), el('span', 'type-label-small', value));
+  return row;
+}
+function openMore() {
+  if (!selectedTask) return;
+  openInfo({
+    title: `#${selectedTask.id} ${selectedTask.title}`, stacked: true,
+    actions: [
+      { label: '複製任務編號', onClick: copyTaskId },
+      { label: '刪除任務', kind: 'danger', onClick: () => { askDelete(); return false; } },
+      { label: '取消' }
+    ]
+  });
+}
+function copyTaskId() {
+  const text = '#' + selectedTask.id;
+  const done = () => showToast(`已複製 ${text}`);
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => showToast(`任務編號：${text}`));
+  } else {
+    showToast(`任務編號：${text}`);
+  }
+}
+function askDelete() {
+  openInfo({
+    iconName: 'x', tone: 'is-error', title: '刪除這件任務？',
+    text: `「${selectedTask.title}」會從清單移除，重新整理網頁才會回來。`,
+    actions: [
+      { label: '取消' },
+      { label: '刪除', kind: 'danger', onClick: () => {
+        tasks.splice(tasks.indexOf(selectedTask), 1);
+        selectedTask = null;
+        openTab(currentTab);
+        showToast('已刪除任務');
+      } }
+    ]
+  });
+}
+function openComments() {
+  if (!selectedTask) return;
+  const task = selectedTask;
+  task.comments = task.comments || [];
+  const list = el('div', 'comments');
+  const renderComments = () => {
+    if (!task.comments.length) {
+      list.replaceChildren(el('p', 'type-supporting muted', '還沒有留言。'));
+      return;
+    }
+    list.replaceChildren(...task.comments.map(([name, text]) => {
+      const item = el('div', 'comment');
+      const copy = el('div', 'row-text');
+      copy.append(el('span', 'type-label-small', name), el('span', 'type-body', text));
+      item.append(el('span', 'avatar avatar-32', name.slice(-1)), copy);
+      return item;
+    }));
+    list.scrollTop = list.scrollHeight;
+  };
+  const box = el('span', 'input');
+  const input = el('input');
+  input.type = 'text';
+  input.placeholder = '寫下留言';
+  input.setAttribute('aria-label', '留言內容');
+  box.append(input);
+  const send = () => {
+    const text = input.value.trim();
+    if (!text) { input.focus(); return false; }
+    task.comments.push([ME, text]);
+    input.value = '';
+    renderComments();
+    return false;
+  };
+  input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); send(); } });
+  renderComments();
+  openInfo({
+    title: '留言', text: task.title, body: [list, box],
+    actions: [{ label: '關閉' }, { label: '送出', kind: 'primary', onClick: send }]
+  });
+}
+function openFile(task, name, size) {
+  const type = name.endsWith('.fig') ? 'Figma 設計檔' : name.endsWith('.pdf') ? 'PDF 文件' : '檔案';
+  openInfo({
+    iconName: 'file', title: name,
+    body: [infoRow('file', '類型', type), infoRow('folder', '大小', size), infoRow('tasks', '任務', task.title)],
+    actions: [{ label: '關閉', kind: 'primary' }]
+  });
+}
+
+/* ---------- 新增任務 ---------- */
+function openNewTask() {
+  $('#new-task-form').reset();
+  setTitleError(false);
+  showScreen('new-task-screen');
+}
+function setTitleError(on) {
+  $('#new-title-box').classList.toggle('is-error', on);
+  $('#new-title-error').hidden = !on;
+  $('#new-title').setAttribute('aria-invalid', String(on));
+}
+function createTask(event) {
+  event.preventDefault();
+  const title = $('#new-title').value.trim();
+  if (!title) {
+    setTitleError(true);
+    $('#new-title').focus();
+    return;
+  }
+  const form = event.currentTarget;
+  const [due, status] = DUE_OPTIONS[form.elements.due.value];
+  const people = [...form.querySelectorAll('[name=people]:checked')].map(input => input.value);
+  const description = $('#new-desc').value.trim();
+  const nextId = Math.max(...tasks.map(task => Number(task.id.slice(2))), 100) + 1;
+  tasks.unshift({
+    id: 'A-' + nextId, title, summary: description || '還沒寫說明',
+    description: description || '還沒寫說明。',
+    status, due, dueNote: '', people: people.length ? people : [ME], project: '官網改版',
+    checklist: [], files: [], comments: [], done: false
+  });
+  currentFilter = 'all';
+  openTab('list-screen');
+  showToast('已新增任務');
+}
+
+/* ---------- 綁定按鈕 ---------- */
+$('#login-form').addEventListener('submit', event => { event.preventDefault(); openTab('list-screen'); });
+$('#sso-button').addEventListener('click', () => { openTab('list-screen'); showToast('已用公司帳號登入'); });
+$('#forgot-button').addEventListener('click', openForgot);
+$('#contact-button').addEventListener('click', openContact);
 $('#toggle-password').addEventListener('click', event => {
   const field = $('#password');
   const show = field.type === 'password';
@@ -261,25 +539,37 @@ $('#toggle-password').addEventListener('click', event => {
   event.currentTarget.setAttribute('aria-pressed', String(show));
   event.currentTarget.setAttribute('aria-label', show ? '隱藏密碼' : '顯示密碼');
 });
-$('#back-button').addEventListener('click', openList);
+$('#notify-button').addEventListener('click', () => { renderNotifications(); showScreen('notify-screen'); });
+$('#view-all').addEventListener('click', () => {
+  currentFilter = 'all';
+  renderList();
+  $('#task-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => openTab(tab.dataset.tab)));
+document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => openTab(currentTab)));
+$('#fab').addEventListener('click', openNewTask);
+$('#new-task-form').addEventListener('submit', createTask);
+$('#new-title').addEventListener('input', () => { if ($('#new-title').value.trim()) setTitleError(false); });
+$('#logout-button').addEventListener('click', () => { showScreen('login-screen'); showToast('已登出'); });
+
+$('#back-button').addEventListener('click', () => openTab(currentTab));
+$('#more-button').addEventListener('click', openMore);
+$('#comment-button').addEventListener('click', openComments);
 $('#complete-task').addEventListener('click', openConfirm);
-$('#cancel-button').addEventListener('click', () => dialog.close());
+$('#cancel-button').addEventListener('click', () => confirmDialog.close());
 $('#confirm-button').addEventListener('click', () => {
   if (!selectedTask || selectedTask.done) return;
   selectedTask.done = true;
-  dialog.close();
-  openList();
+  confirmDialog.close();
+  openTab(currentTab);
   const notify = others(selectedTask);
   showToast(notify.length ? `已標記完成，已通知${notify.join('、')}` : '已標記完成');
 });
-dialog.addEventListener('click', event => {
+// 點對話框外面的遮罩也能關閉
+[confirmDialog, infoDialog].forEach(dialog => dialog.addEventListener('click', event => {
   const box = dialog.getBoundingClientRect();
   const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
   if (event.target === dialog && outside) dialog.close();
-});
-// 示範網站沒有做的功能：按了只顯示提示，不會壞掉。
-document.querySelectorAll('[data-demo]').forEach(button => {
-  button.addEventListener('click', () => showToast('示範網站沒有做這個功能', false));
-});
+}));
 
 showScreen('login-screen');
