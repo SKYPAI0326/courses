@@ -1,77 +1,149 @@
-// 示範資料：重新整理後回到這份預設資料。
-// status：overdue 逾期、today 今天到期、progress 進行中；done 為 true 時一律顯示「已完成」。
-// comments：[留言的人, 內容]，沒寫的任務視為沒有留言。
-const ME = '小晴';
-const tasks = [
+/* ============================================================
+   設定區：把網站換成你自己的版本，只要改這一段。
+   - 文字放在引號 '…' 裡面，每一項後面的逗號不要刪。
+   - 改完存檔，回瀏覽器重新整理就能看到。
+   - 寫錯時，畫面最上方會出現紅色說明，照著改回來就好。
+   - 品牌色不在這裡，在 styles.css 最上面的 4 行。
+   ============================================================ */
+
+const SETTINGS = {
+  pageTitle: '工作室待處理清單',        // 瀏覽器分頁上的名稱
+  appName: '工作室任務',                // App 名稱：登入頁、桌面版左上角
+  tagline: '今天要交的，一眼就看到。',  // 登入頁 App 名稱下面那一句
+  me: { name: '小晴', email: 'xiaoqing@studio.tw', role: '工作室成員' },  // 登入的人
+  team: ['小晴', '小安', '小宇'],       // 團隊成員；任務的負責人要從這裡挑
+  today: '11 月 25 日 · 星期三',        // 畫面上顯示的「今天」
+  week: '第 48 週',
+  weekRange: '11 月 23 日～29 日'
+};
+
+// 行事曆的今日提醒：[時間, 內容]；最後加 true 會用警示色
+const REMINDERS = [
+  ['09:30', '和客戶確認交付格式'],
+  ['13:00', '設計檢查會議'],
+  ['17:00', '首頁格線截止', true]
+];
+
+// 任務：一筆一個 { }。每一筆可以寫的項目：
+//   id       編號，不能重複，例如 'A-102'
+//   title    任務名稱
+//   note     清單卡第二行的短說明
+//   detail   詳情頁的完整說明（可以不寫，不寫就用 note）
+//   status   只能寫這四種：'逾期 1 天'（天數可改）、'今天到期'、'進行中'、'已完成'
+//   due      期限，例如 '週二 18:00'
+//   people   負責人，從上面 team 挑，例如 ['小晴', '小安']
+//   project  專案名稱
+//   checklist 檢查清單（可以不寫），做完的項目前面加 ✓
+//   files    附件（可以不寫）：[檔名, 大小]
+//   comments 留言（可以不寫）：[留言的人, 內容]
+const TASKS = [
   {
-    id: 'A-102', title: '整理交付包給客戶', summary: '匯出設計稿、規格說明與切圖',
-    description: '把最新版設計稿、規格說明和切圖整理成一包，交給客戶確認。',
-    status: 'overdue', lateLabel: '逾期 1 天', due: '週二 18:00', dueNote: '（已逾期 1 天）',
-    people: ['小晴', '小安'], project: '官網改版',
-    checklist: [['匯出設計稿 PNG', true], ['寫好規格說明', true], ['檢查切圖命名', false], ['寄給客戶確認', false]],
-    files: [['登入畫面 v3.fig', '2.4 MB'], ['規格說明.pdf', '860 KB']], done: false,
+    id: 'A-102', title: '整理交付包給客戶', note: '匯出設計稿、規格說明與切圖',
+    detail: '把最新版設計稿、規格說明和切圖整理成一包，交給客戶確認。',
+    status: '逾期 1 天', due: '週二 18:00', people: ['小晴', '小安'], project: '官網改版',
+    checklist: ['✓ 匯出設計稿 PNG', '✓ 寫好規格說明', '檢查切圖命名', '寄給客戶確認'],
+    files: [['登入畫面 v3.fig', '2.4 MB'], ['規格說明.pdf', '860 KB']],
     comments: [['小安', '客戶希望週三前拿到，PNG 要匯出 2 倍。']]
   },
   {
-    id: 'A-097', title: '確認首頁格線與跨欄', summary: '手機四欄、桌面十二欄，主區跨 8 欄',
-    description: '對照規則表的格線，確認手機四欄、桌面十二欄，主區跨 8 欄、側區跨 4 欄。',
-    status: 'today', due: '今天 17:00', dueNote: '',
-    people: ['小晴'], project: '官網改版',
-    checklist: [['手機版對齊四欄', true], ['桌面版主區跨 8 欄', false], ['側區跨 4 欄', false]],
-    files: [['首頁格線.fig', '1.8 MB']], done: false
+    id: 'A-097', title: '確認首頁格線與跨欄', note: '手機四欄、桌面十二欄，主區跨 8 欄',
+    detail: '對照規則表的格線，確認手機四欄、桌面十二欄，主區跨 8 欄、側區跨 4 欄。',
+    status: '今天到期', due: '今天 17:00', people: ['小晴'], project: '官網改版',
+    checklist: ['✓ 手機版對齊四欄', '桌面版主區跨 8 欄', '側區跨 4 欄'],
+    files: [['首頁格線.fig', '1.8 MB']]
   },
   {
-    id: 'A-091', title: '登入畫面對比檢查', summary: '白字 × Primary 7.90 : 1，提示字 5.32 : 1',
-    description: '逐一量登入畫面的文字對比，白字在主色上 7.90 : 1，提示字 5.32 : 1，都要過 AA。',
-    status: 'progress', due: '週五 12:00', dueNote: '',
-    people: ['小宇', '小晴'], project: '登入流程',
-    checklist: [['按鈕字對比', true], ['提示字對比', false], ['錯誤訊息對比', false]],
-    files: [], done: false
+    id: 'A-091', title: '登入畫面對比檢查', note: '白字 × Primary 7.90 : 1，提示字 5.32 : 1',
+    detail: '逐一量登入畫面的文字對比，白字在主色上 7.90 : 1，提示字 5.32 : 1，都要過 AA。',
+    status: '進行中', due: '週五 12:00', people: ['小宇', '小晴'], project: '登入流程',
+    checklist: ['✓ 按鈕字對比', '提示字對比', '錯誤訊息對比']
   },
   {
-    id: 'A-088', title: '建立色卡與文字樣式', summary: '20 色、8 種文字樣式',
-    description: '照規則表建立 20 個顏色變數和 8 種文字樣式，畫面上的顏色都綁變數。',
-    status: 'progress', due: '週一 10:00', dueNote: '',
-    people: ['小晴'], project: '設計系統',
-    checklist: [['建立顏色變數', true], ['建立文字樣式', true]], files: [], done: true
+    id: 'A-088', title: '建立色卡與文字樣式', note: '20 色、8 種文字樣式',
+    detail: '照規則表建立 20 個顏色變數和 8 種文字樣式，畫面上的顏色都綁變數。',
+    status: '已完成', due: '週一 10:00', people: ['小晴'], project: '設計系統',
+    checklist: ['✓ 建立顏色變數', '✓ 建立文字樣式']
   },
   {
-    id: 'A-085', title: '登入畫面套上格線', summary: '手機四欄，左右邊界 24',
-    description: '登入畫面改成手機四欄格線，左右邊界 24，輸入框和按鈕跨滿四欄。',
-    status: 'progress', due: '上週五 17:00', dueNote: '',
-    people: ['小晴'], project: '登入流程',
-    checklist: [['設定四欄格線', true], ['對齊輸入框與按鈕', true]], files: [], done: true
+    id: 'A-085', title: '登入畫面套上格線', note: '手機四欄，左右邊界 24',
+    detail: '登入畫面改成手機四欄格線，左右邊界 24，輸入框和按鈕跨滿四欄。',
+    status: '已完成', due: '上週五 17:00', people: ['小晴'], project: '登入流程',
+    checklist: ['✓ 設定四欄格線', '✓ 對齊輸入框與按鈕']
   },
   {
-    id: 'A-083', title: '按鈕做成元件', summary: '主要、次要兩種，八種狀態',
-    description: '把主要與次要按鈕做成元件，一般、滑過、按下、停用各一種樣子。',
-    status: 'progress', due: '上週四 15:00', dueNote: '',
-    people: ['小安'], project: '設計系統',
-    checklist: [['主要按鈕四種狀態', true], ['次要按鈕四種狀態', true]], files: [], done: true
+    id: 'A-083', title: '按鈕做成元件', note: '主要、次要兩種，八種狀態',
+    detail: '把主要與次要按鈕做成元件，一般、滑過、按下、停用各一種樣子。',
+    status: '已完成', due: '上週四 15:00', people: ['小安'], project: '設計系統',
+    checklist: ['✓ 主要按鈕四種狀態', '✓ 次要按鈕四種狀態']
   },
   {
-    id: 'A-080', title: '清單卡加上陰影層次', summary: '卡片一層、浮動按鈕兩層',
-    description: '照規則表的陰影層次：卡片一層、浮動按鈕與底部列兩層、對話框三層。',
-    status: 'progress', due: '上週三 12:00', dueNote: '',
-    people: ['小安', '小晴'], project: '設計系統',
-    checklist: [['卡片套層次 1', true], ['浮動按鈕套層次 2', true]], files: [], done: true
+    id: 'A-080', title: '清單卡加上陰影層次', note: '卡片一層、浮動按鈕兩層',
+    detail: '照規則表的陰影層次：卡片一層、浮動按鈕與底部列兩層、對話框三層。',
+    status: '已完成', due: '上週三 12:00', people: ['小安', '小晴'], project: '設計系統',
+    checklist: ['✓ 卡片套層次 1', '✓ 浮動按鈕套層次 2']
   },
   {
-    id: 'A-076', title: '整理規則表第一版', summary: '顏色、文字樣式與對比紀錄',
-    description: '把顏色、文字樣式和對比檢查的結果整理成規則表第一版。',
-    status: 'progress', due: '上週二 18:00', dueNote: '',
-    people: ['小宇'], project: '設計系統',
-    checklist: [['顏色區', true], ['文字樣式區', true], ['對比紀錄', true]], files: [], done: true
+    id: 'A-076', title: '整理規則表第一版', note: '顏色、文字樣式與對比紀錄',
+    detail: '把顏色、文字樣式和對比檢查的結果整理成規則表第一版。',
+    status: '已完成', due: '上週二 18:00', people: ['小宇'], project: '設計系統',
+    checklist: ['✓ 顏色區', '✓ 文字樣式區', '✓ 對比紀錄']
   }
 ];
 
-// 行事曆的今日提醒（和 Figma 桌面版「今日提醒」同一份資料）
-const reminders = [
-  ['09:30', '和客戶確認交付格式', ''],
-  ['13:00', '設計檢查會議', ''],
-  ['17:00', '首頁格線截止', 'is-warning']
-];
-const TEAM = ['小晴', '小安', '小宇'];
+/* ============================================================
+   設定區到這裡為止。下面是網站運作的程式，不用改。
+   ============================================================ */
+
+const ME = SETTINGS.me.name;
+const TEAM = SETTINGS.team;
+
+// 檢查設定區的寫法，寫錯就在畫面最上方用中文說明
+const settingProblems = [];
+function checkSettings() {
+  const need = (value, where) => { if (typeof value !== 'string' || !value.trim()) settingProblems.push(`${where} 沒有填，請在引號裡寫上文字。`); };
+  need(SETTINGS.appName, 'SETTINGS 的 appName');
+  need(SETTINGS.me && SETTINGS.me.name, 'SETTINGS 的 me.name');
+  if (!Array.isArray(TEAM) || !TEAM.length) settingProblems.push('SETTINGS 的 team 要寫成 [\'名字\', \'名字\'] 的樣子。');
+  const ids = new Set();
+  TASKS.forEach((task, index) => {
+    const where = `第 ${index + 1} 筆任務${task && task.title ? `「${task.title}」` : ''}`;
+    if (!task || typeof task !== 'object') { settingProblems.push(`${where}的格式不對，要用 { } 包起來。`); return; }
+    need(task.id, `${where}的 id`);
+    need(task.title, `${where}的 title`);
+    need(task.due, `${where}的 due`);
+    if (ids.has(task.id)) settingProblems.push(`${where}的 id「${task.id}」和前面的任務重複了。`);
+    ids.add(task.id);
+    if (!/^(逾期.*|今天到期|進行中|已完成)$/.test(task.status || '')) {
+      settingProblems.push(`${where}的 status 寫成「${task.status || '（空白）'}」，只能寫：逾期 1 天、今天到期、進行中、已完成。`);
+    }
+    if (!Array.isArray(task.people) || !task.people.length) {
+      settingProblems.push(`${where}的 people 要寫成 ['名字'] 的樣子。`);
+    } else {
+      task.people.filter(name => !TEAM.includes(name)).forEach(name => settingProblems.push(`${where}的負責人「${name}」不在 team 裡，請加進 team 或改名字。`));
+    }
+  });
+}
+
+// 把設定區的任務轉成網站內部用的格式
+function toTask(item) {
+  const status = item.status || '進行中';
+  const overdue = status.startsWith('逾期');
+  return {
+    id: item.id, title: item.title, summary: item.note || '', description: item.detail || item.note || '',
+    status: overdue ? 'overdue' : status === '今天到期' ? 'today' : 'progress',
+    lateLabel: overdue ? status : '', dueNote: overdue ? `（已${status}）` : '',
+    due: item.due, people: Array.isArray(item.people) && item.people.length ? item.people : [ME],
+    project: item.project || '未分類',
+    checklist: (item.checklist || []).map(text => {
+      const done = /^\s*✓/.test(text);
+      return [text.replace(/^\s*✓\s*/, ''), done];
+    }),
+    files: item.files || [], comments: item.comments || [], done: status === '已完成'
+  };
+}
+checkSettings();
+const tasks = TASKS.filter(item => item && typeof item === 'object').map(toTask);
+const reminders = REMINDERS.map(([time, text, warn]) => [time, text, warn ? 'is-warning' : '']);
 const DUE_OPTIONS = { today: ['今天 18:00', 'today'], tomorrow: ['明天 18:00', 'progress'], friday: ['週五 18:00', 'progress'] };
 
 const filters = [
@@ -238,7 +310,7 @@ function renderDesk(visible) {
   const today = pending.filter(task => task.status === 'today');
   const overdue = pending.filter(task => task.status === 'overdue');
   const progress = pending.filter(task => task.status === 'progress');
-  $('#desk-sub').textContent = `11 月 25 日 · 星期三 · 還有 ${pending.length} 件待處理`;
+  $('#desk-sub').textContent = `${SETTINGS.today} · 還有 ${pending.length} 件待處理`;
   $('#desk-done').textContent = `${done} / ${tasks.length}`;
   $('#desk-progress').style.width = (tasks.length ? done / tasks.length * 100 : 0) + '%';
   $('#desk-today').textContent = today.length;
@@ -389,7 +461,7 @@ function exportCsv() {
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const link = el('a');
   link.href = URL.createObjectURL(blob);
-  link.download = '工作室任務-第48週.csv';
+  link.download = `${SETTINGS.appName}-${SETTINGS.week}.csv`;
   document.body.append(link);
   link.click();
   link.remove();
@@ -515,10 +587,10 @@ function openInfo({ iconName, tone = '', title, text = '', body = [], actions, s
 function openForgot() {
   openInfo({
     iconName: 'mail', title: '重設密碼',
-    text: '我們會把重設連結寄到 xiaoqing@studio.tw，30 分鐘內有效。',
+    text: `我們會把重設連結寄到 ${SETTINGS.me.email}，30 分鐘內有效。`,
     actions: [
       { label: '取消' },
-      { label: '寄出連結', kind: 'primary', onClick: () => showToast('已寄出重設連結到 xiaoqing@studio.tw') }
+      { label: '寄出連結', kind: 'primary', onClick: () => showToast(`已寄出重設連結到 ${SETTINGS.me.email}`) }
     ]
   });
 }
@@ -648,7 +720,7 @@ function createTask(event) {
   tasks.unshift({
     id: 'A-' + nextId, title, summary: description || '還沒寫說明',
     description: description || '還沒寫說明。',
-    status, due, dueNote: '', people: people.length ? people : [ME], project: '官網改版',
+    status, due, dueNote: '', people: people.length ? people : [ME], project: tasks.length ? tasks[0].project : '未分類',
     checklist: [], files: [], comments: [], done: false
   });
   currentFilter = 'all';
@@ -707,4 +779,39 @@ $('#confirm-button').addEventListener('click', () => {
   if (event.target === dialog && outside) dialog.close();
 }));
 
+/* ---------- 把設定區的文字放到畫面上 ---------- */
+function applySettings() {
+  document.title = SETTINGS.pageTitle || SETTINGS.appName;
+  const fill = (selector, text) => document.querySelectorAll(selector).forEach(node => { node.textContent = text; });
+  fill('[data-app-name]', SETTINGS.appName);
+  fill('[data-tagline]', SETTINGS.tagline || '');
+  fill('[data-greeting]', `早安，${ME}`);
+  fill('[data-user-name]', ME);
+  fill('[data-user-initial]', ME.slice(-1));
+  fill('[data-user-line]', `${SETTINGS.me.email} · ${SETTINGS.me.role || ''}`.replace(/ · $/, ''));
+  fill('[data-today]', SETTINGS.today);
+  fill('[data-week]', SETTINGS.week);
+  fill('[data-week-range]', `${SETTINGS.week} · ${SETTINGS.weekRange}`);
+  document.querySelectorAll('[data-user-email]').forEach(input => { input.value = SETTINGS.me.email; });
+  document.querySelectorAll('[aria-label="小晴"]').forEach(node => node.setAttribute('aria-label', ME));
+  // 新增任務的負責人選項跟著 team
+  $('#people-options').replaceChildren(...TEAM.map(name => {
+    const option = el('label', 'chip chip-option');
+    const input = el('input');
+    input.type = 'checkbox';
+    input.name = 'people';
+    input.value = name;
+    input.checked = name === ME;
+    input.defaultChecked = name === ME;
+    option.append(input, document.createTextNode(name));
+    return option;
+  }));
+  if (settingProblems.length) {
+    const box = $('#settings-error');
+    box.replaceChildren(el('strong', '', '設定區有地方要改：'), ...settingProblems.map(text => el('span', '', text)));
+    box.hidden = false;
+  }
+}
+
+applySettings();
 showScreen('login-screen');

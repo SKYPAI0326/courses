@@ -16,8 +16,12 @@ Figma原型沒有串、這個網站另外補上的：忘記密碼、聯絡管理
 
 寬度1024以上是桌面版，照Figma「Screen / Desktop」：上方導覽（總覽、任務、行事曆、報表、搜尋、通知、我的）、四張統計卡、任務表格加今日提醒與本週團隊側欄；其他畫面置中成720寬的一欄。樣式寫在styles.css的@media (min-width: 1024px)，1023以下維持手機版。
 
-## 修改與交付
+## 換成你自己的版本：只改三個地方
 
-先修改標題、styles.css的主要色（--primary、--primary-hover、--primary-pressed、--primary-soft一組換），再把app.js任一筆任務的標題改長，把瀏覽器視窗拉到360～430的手機寬度與桌面寬度各看一次。用自己透明徽章替換assets/status-badge.png，保持相對路徑與檔名一致。README追加你的Figma／repo／網站連結、已測專案與簡化範圍。
+1. 品牌色：styles.css最上面標著「換品牌」的4行，填你Figma色卡的Primary、Primary Hover、Primary Pressed、Primary Soft。
+2. 名稱與資料：app.js最上面的「設定區」，改App名稱、登入的人、團隊、日期、今日提醒和任務。每一項旁邊有說明；任務的status只能寫「逾期 1 天」（天數可改）、「今天到期」、「進行中」、「已完成」，檢查清單做完的項目前面加✓。設定區以下的程式不用改。
+3. 徽章：用自己交付包匯出的透明PNG替換assets/status-badge.png，檔名不變。
+
+每改一處就存檔、回瀏覽器重新整理。寫錯時畫面最上方會出現紅色說明：設定寫錯（例如status打錯字、負責人不在團隊裡）會寫出是第幾筆任務；少了逗號或引號會請你打開Console看第幾行。改完把瀏覽器拉到360～430的手機寬度與桌面寬度各看一次，再試一筆很長的任務名稱。README追加你的Figma／repo／網站連結、已測專案與簡化範圍。
 
 Git安裝與GitHub註冊見課前準備頁；第一筆commit、diff、GitHub repository與Pages的完整步驟見做網站那一堂。先建立基準再提交有意義的修改。公開前只保留示範資料。

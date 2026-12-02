@@ -45,6 +45,19 @@
 (function(){const K='uiux_auth',H='df0e9e450c9c887ecd486a45a676911404cf86518b0589ef6ad3b0537a86a95a';if(localStorage.getItem(K)==='1')sessionStorage.setItem(K,'1');if(sessionStorage.getItem(K)==='1'){var g=document.getElementById('_gate');if(g)g.style.display='none';return}async function _gc(){var v=document.getElementById('_gate-input').value,buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)),hex=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hex===H){sessionStorage.setItem(K,'1');document.getElementById('_gate').style.display='none'}else{document.getElementById('_gate-err').textContent='密碼錯誤，請再試一次'}}window._gc=_gc;document.getElementById('_gate-input').addEventListener('keydown',function(e){if(e.key==='Enter')_gc()})})()</script>
 
   <a href="#main" class="skip-link">跳至主要內容</a>
+  <!-- 改 app.js 設定區時寫錯，這裡會用中文說明錯在哪 -->
+  <div id="settings-error" class="settings-error" role="alert" hidden></div>
+  <script>
+    window.addEventListener('error', function (event) {
+      var box = document.getElementById('settings-error');
+      var file = event.filename || '';
+      if (!box || (file && !/app\.js/.test(file))) return;
+      box.textContent = event.lineno
+        ? 'app.js 第 ' + event.lineno + ' 行附近有寫錯（常見原因：少了逗號、引號或括號沒成對）。瀏覽器訊息：' + event.message
+        : 'app.js 有地方寫錯（常見原因：少了逗號、引號或括號沒成對）。用 Chrome 按 Cmd+Option+J（Windows 按 Ctrl+Shift+J）打開 Console，紅字會寫是第幾行。';
+      box.hidden = false;
+    });
+  </script>
 
   <!-- 圖示：和 Figma「Icon /」元件同一套線條，顏色跟著文字色（currentColor） -->
   <svg class="icon-sprite" aria-hidden="true">
@@ -76,7 +89,7 @@
     <div class="top-nav-inner">
       <div class="top-logo">
         <span class="top-mark"><svg class="icon icon-24"><use href="#i-tasks"/></svg></span>
-        <span class="type-section-title">工作室任務</span>
+        <span class="type-section-title" data-app-name>工作室任務</span>
       </div>
       <nav class="top-links" aria-label="主要導覽（桌面）">
         <button class="top-link" type="button" data-tab="list-screen">總覽</button>
@@ -89,7 +102,7 @@
         <input id="search" type="search" placeholder="搜尋任務、專案" aria-label="搜尋任務、專案">
       </label>
       <button class="icon-button" type="button" aria-label="通知" data-notify><svg class="icon icon-24"><use href="#i-bell"/></svg></button>
-      <button class="avatar avatar-48 avatar-button" type="button" aria-label="我的" data-tab="profile-screen">晴</button>
+      <button class="avatar avatar-48 avatar-button" type="button" aria-label="我的" data-tab="profile-screen" data-user-initial>晴</button>
     </div>
   </header>
 
@@ -98,8 +111,8 @@
     <section id="login-screen" class="screen login" aria-labelledby="login-title">
       <div class="hero">
         <div class="hero-logo"><svg class="icon icon-32"><use href="#i-tasks"/></svg></div>
-        <h1 class="hero-name">工作室任務</h1>
-        <p class="hero-tagline">今天要交的，一眼就看到。</p>
+        <h1 class="hero-name" data-app-name>工作室任務</h1>
+        <p class="hero-tagline" data-tagline>今天要交的，一眼就看到。</p>
       </div>
       <form id="login-form" class="sheet">
         <div class="stack-4">
@@ -111,7 +124,7 @@
             <span class="type-label-small">帳號</span>
             <span class="input">
               <svg class="icon icon-20"><use href="#i-mail"/></svg>
-              <input type="email" value="xiaoqing@studio.tw" autocomplete="off" readonly>
+              <input type="email" value="xiaoqing@studio.tw" autocomplete="off" readonly data-user-email>
             </span>
           </label>
           <label class="field">
@@ -140,19 +153,19 @@
     <section id="list-screen" class="screen list" aria-labelledby="greeting" hidden>
       <header class="list-header">
         <div class="stack-4">
-          <p class="type-supporting muted">11 月 25 日 · 星期三</p>
-          <h1 id="greeting" class="type-page-title">早安，小晴</h1>
+          <p class="type-supporting muted" data-today>11 月 25 日 · 星期三</p>
+          <h1 id="greeting" class="type-page-title" data-greeting>早安，小晴</h1>
         </div>
         <div class="header-actions">
           <button id="notify-button" class="icon-button" type="button" aria-label="通知" data-notify><svg class="icon icon-24"><use href="#i-bell"/></svg></button>
-          <span class="avatar avatar-48" aria-label="小晴">晴</span>
+          <span class="avatar avatar-48" aria-label="小晴" data-user-initial>晴</span>
         </div>
       </header>
 
       <div class="summary-card">
         <div class="summary-row">
           <span class="type-supporting">本週進度</span>
-          <span class="week-pill">第 48 週</span>
+          <span class="week-pill" data-week>第 48 週</span>
         </div>
         <p class="summary-number"><span id="done-count" class="type-number">5</span><span id="total-count" class="summary-total">/ 8 件已完成</span></p>
         <div class="progress progress-on-primary" aria-hidden="true"><span id="week-progress"></span></div>
@@ -178,7 +191,7 @@
       <div class="desk-dash">
         <div class="desk-header">
           <div class="stack-4">
-            <h1 class="type-page-title">早安，小晴</h1>
+            <h1 class="type-page-title" data-greeting>早安，小晴</h1>
             <p id="desk-sub" class="type-supporting muted"></p>
           </div>
           <div class="desk-actions">
@@ -289,7 +302,7 @@
     <!-- 底部導覽：行事曆 -->
     <section id="calendar-screen" class="screen list" aria-labelledby="calendar-title" hidden>
       <header class="page-header">
-        <p class="type-supporting muted">11 月 25 日 · 星期三</p>
+        <p class="type-supporting muted" data-today>11 月 25 日 · 星期三</p>
         <h1 id="calendar-title" class="type-page-title">行事曆</h1>
       </header>
       <div class="section">
@@ -308,9 +321,9 @@
         <h1 id="profile-title" class="type-page-title">我的</h1>
       </header>
       <div class="profile-card">
-        <span class="avatar avatar-64">晴</span>
-        <p class="type-section-title">小晴</p>
-        <p class="type-supporting muted">xiaoqing@studio.tw · 工作室成員</p>
+        <span class="avatar avatar-64" data-user-initial>晴</span>
+        <p class="type-section-title" data-user-name>小晴</p>
+        <p class="type-supporting muted" data-user-line>xiaoqing@studio.tw · 工作室成員</p>
         <p id="profile-summary" class="type-label-small"></p>
       </div>
       <div class="section">
@@ -327,7 +340,7 @@
     <section id="report-screen" class="screen list" aria-labelledby="report-title" hidden>
       <header class="page-header">
         <button class="text-link back-link" type="button" data-tab="profile-screen">← 返回我的</button>
-        <p class="type-supporting muted">第 48 週 · 11 月 23 日～29 日</p>
+        <p class="type-supporting muted" data-week-range>第 48 週 · 11 月 23 日～29 日</p>
         <h1 id="report-title" class="type-page-title">本週報表</h1>
       </header>
       <div class="profile-card report-total">
@@ -388,7 +401,7 @@
         </fieldset>
         <fieldset class="field">
           <legend class="type-label-small">負責人</legend>
-          <div class="chips">
+          <div id="people-options" class="chips">
             <label class="chip chip-option"><input type="checkbox" name="people" value="小晴" checked>小晴</label>
             <label class="chip chip-option"><input type="checkbox" name="people" value="小安">小安</label>
             <label class="chip chip-option"><input type="checkbox" name="people" value="小宇">小宇</label>
