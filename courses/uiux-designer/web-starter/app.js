@@ -90,11 +90,12 @@ const badgeInfo = {
 const $ = selector => document.querySelector(selector);
 const confirmDialog = $('#confirm-dialog');
 const infoDialog = $('#info-dialog');
-const TAB_SCREENS = ['list-screen', 'tasks-screen', 'calendar-screen', 'profile-screen'];
+const TAB_SCREENS = ['list-screen', 'tasks-screen', 'calendar-screen', 'profile-screen', 'report-screen'];
 const ALL_SCREENS = ['login-screen', ...TAB_SCREENS, 'detail-screen', 'notify-screen', 'new-task-screen'];
 let selectedTask = null;
 let currentFilter = 'all';
 let currentTab = 'list-screen';
+let searchTerm = '';
 let toastTimer;
 
 /* ---------- 小工具 ---------- */
@@ -138,6 +139,7 @@ function showScreen(id) {
   const isTab = TAB_SCREENS.includes(id);
   if (isTab) currentTab = id;
   $('#bottom-nav').hidden = !isTab;
+  $('#top-nav').hidden = id === 'login-screen';
   $('#fab').hidden = !(id === 'list-screen' || id === 'tasks-screen');
   document.querySelectorAll('[data-tab]').forEach(tab => {
     tab.setAttribute('aria-current', tab.dataset.tab === id ? 'page' : 'false');
@@ -148,7 +150,8 @@ const renderers = {
   'list-screen': renderList,
   'tasks-screen': renderTasks,
   'calendar-screen': renderCalendar,
-  'profile-screen': renderProfile
+  'profile-screen': renderProfile,
+  'report-screen': renderReport
 };
 function openTab(id) {
   renderers[id]();
@@ -208,12 +211,92 @@ function renderFilters() {
     box.append(chip);
   });
 }
+function matchesSearch(task) {
+  if (!searchTerm) return true;
+  return [task.title, task.summary, task.id, task.project].join(' ').toLowerCase().includes(searchTerm);
+}
+function visibleTasks() {
+  const test = filters.find(filter => filter.key === currentFilter).test;
+  return tasks.filter(task => test(task) && matchesSearch(task));
+}
 function renderList() {
   renderSummary();
   renderFilters();
-  const visible = tasks.filter(filters.find(filter => filter.key === currentFilter).test);
+  const visible = visibleTasks();
   $('#task-list').replaceChildren(...visible.map(taskCard));
   $('#empty-message').hidden = visible.length !== 0;
+  renderDesk(visible);
+}
+
+/* ---------- 桌面版總覽（對應 Figma「Screen / Desktop」） ---------- */
+function firstNote(list, format) {
+  return list.length ? format(list[0]) : '目前沒有';
+}
+function renderDesk(visible) {
+  const pending = tasks.filter(task => !task.done);
+  const done = tasks.length - pending.length;
+  const today = pending.filter(task => task.status === 'today');
+  const overdue = pending.filter(task => task.status === 'overdue');
+  const progress = pending.filter(task => task.status === 'progress');
+  $('#desk-sub').textContent = `11 月 25 日 · 星期三 · 還有 ${pending.length} 件待處理`;
+  $('#desk-done').textContent = `${done} / ${tasks.length}`;
+  $('#desk-progress').style.width = (tasks.length ? done / tasks.length * 100 : 0) + '%';
+  $('#desk-today').textContent = today.length;
+  $('#desk-today-note').textContent = firstNote(today, task => `${task.due.replace('今天 ', '')} 前要交`);
+  $('#desk-overdue').textContent = overdue.length;
+  $('#desk-overdue-note').textContent = firstNote(overdue, task => `${task.title}，${task.lateLabel}`);
+  $('#desk-progress-count').textContent = progress.length;
+  $('#desk-progress-note').textContent = firstNote(progress, task => task.title);
+
+  $('#desk-filters').replaceChildren(...filters.map(filter => {
+    const chip = el('button', 'chip', filter.label);
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(filter.key === currentFilter));
+    chip.addEventListener('click', () => { currentFilter = filter.key; renderList(); });
+    return chip;
+  }));
+  $('#desk-rows').replaceChildren(...visible.map(task => {
+    const row = el('button', 'desk-row' + (task.done ? ' is-done' : ''));
+    row.type = 'button';
+    row.setAttribute('aria-label', `查看任務：${task.title}`);
+    const cell = el('span', 'desk-task');
+    if (task.done) {
+      const img = el('img', 'done-badge');
+      img.src = 'assets/status-badge.png';
+      img.alt = '';
+      cell.append(img);
+    } else {
+      cell.append(el('span', 'check-box-static'));
+    }
+    const text = el('span', 'row-text');
+    text.append(el('span', 'task-title', task.title), el('span', 'task-desc', task.summary));
+    cell.append(text);
+    const due = el('span', 'desk-due' + (!task.done && task.status === 'overdue' ? ' is-late' : ''), task.due);
+    const state = el('span');
+    state.append(badge(task));
+    row.append(cell, avatars(task.people), due, state);
+    row.addEventListener('click', () => openDetail(task));
+    return row;
+  }));
+  $('#desk-empty').hidden = visible.length !== 0;
+
+  $('#desk-reminders').replaceChildren(...reminders.map(([time, text, tone]) => {
+    const item = el('div', 'desk-reminder');
+    const copy = el('span', 'row-text');
+    const timeText = el('span', 'type-label-small', time);
+    timeText.style.color = tone ? 'var(--warning)' : 'var(--primary)';
+    copy.append(timeText, el('span', 'type-body', text));
+    item.append(el('span', 'reminder-bar ' + tone), copy);
+    return item;
+  }));
+  $('#desk-team').replaceChildren(...TEAM.map(name => {
+    const count = pending.filter(task => task.people.includes(name)).length;
+    const member = el('div', 'desk-member');
+    const copy = el('span', 'row-text');
+    copy.append(el('span', 'type-label', name), el('span', 'type-supporting muted', count ? `${count} 件進行中` : '目前沒有待處理'));
+    member.append(el('span', 'avatar avatar-40', name.slice(-1)), copy);
+    return member;
+  }));
 }
 
 /* ---------- 任務分頁 ---------- */
@@ -266,6 +349,52 @@ function renderProfile() {
     row.append(el('span', 'avatar avatar-40', name.slice(-1)), text);
     return row;
   }));
+}
+
+/* ---------- 報表 ---------- */
+const STATUS_ROWS = [
+  ['逾期', task => !task.done && task.status === 'overdue', 'badge-error'],
+  ['今天到期', task => !task.done && task.status === 'today', 'badge-warning'],
+  ['進行中', task => !task.done && task.status === 'progress', 'badge-primary'],
+  ['已完成', task => task.done, 'badge-neutral']
+];
+function renderReport() {
+  const done = tasks.filter(task => task.done).length;
+  const rate = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+  $('#report-rate').textContent = rate + '%';
+  $('#report-progress').style.width = rate + '%';
+  $('#report-count').textContent = `${done} / ${tasks.length} 件已完成`;
+  $('#report-status').replaceChildren(...STATUS_ROWS.map(([label, test, tone]) => {
+    const row = el('div', 'row');
+    row.append(el('span', 'badge ' + tone, label), el('span', 'row-text'), el('span', 'type-label', `${tasks.filter(test).length} 件`));
+    return row;
+  }));
+  $('#report-people').replaceChildren(...TEAM.map(name => {
+    const mine = tasks.filter(task => task.people.includes(name));
+    const row = el('div', 'row');
+    const text = el('span', 'row-text');
+    text.append(el('span', 'type-label', name), el('span', 'type-supporting muted', `待處理 ${mine.filter(task => !task.done).length} 件 · 已完成 ${mine.filter(task => task.done).length} 件`));
+    row.append(el('span', 'avatar avatar-40', name.slice(-1)), text);
+    return row;
+  }));
+}
+// 匯出報表：把目前的任務存成 CSV 檔，Excel、Google 試算表都能開
+function exportCsv() {
+  const cell = value => `"${String(value).replace(/"/g, '""')}"`;
+  const lines = [['編號', '任務', '說明', '狀態', '期限', '負責人', '專案'].map(cell).join(',')];
+  tasks.forEach(task => {
+    const state = badgeInfo[task.done ? 'done' : task.status](task)[1];
+    lines.push([task.id, task.title, task.summary, state, task.due, task.people.join('、'), task.project].map(cell).join(','));
+  });
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const link = el('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = '工作室任務-第48週.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  showToast('已匯出報表');
 }
 
 /* ---------- 通知 ---------- */
@@ -539,7 +668,14 @@ $('#toggle-password').addEventListener('click', event => {
   event.currentTarget.setAttribute('aria-pressed', String(show));
   event.currentTarget.setAttribute('aria-label', show ? '隱藏密碼' : '顯示密碼');
 });
-$('#notify-button').addEventListener('click', () => { renderNotifications(); showScreen('notify-screen'); });
+document.querySelectorAll('[data-notify]').forEach(button => button.addEventListener('click', () => { renderNotifications(); showScreen('notify-screen'); }));
+document.querySelectorAll('[data-new-task]').forEach(button => button.addEventListener('click', openNewTask));
+document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', exportCsv));
+$('#search').addEventListener('input', event => {
+  searchTerm = event.target.value.trim().toLowerCase();
+  if ($('#list-screen').hidden) openTab('list-screen');
+  else renderList();
+});
 $('#view-all').addEventListener('click', () => {
   currentFilter = 'all';
   renderList();
@@ -547,7 +683,6 @@ $('#view-all').addEventListener('click', () => {
 });
 document.querySelectorAll('[data-tab]').forEach(tab => tab.addEventListener('click', () => openTab(tab.dataset.tab)));
 document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => openTab(currentTab)));
-$('#fab').addEventListener('click', openNewTask);
 $('#new-task-form').addEventListener('submit', createTask);
 $('#new-title').addEventListener('input', () => { if ($('#new-title').value.trim()) setTitleError(false); });
 $('#logout-button').addEventListener('click', () => { showScreen('login-screen'); showToast('已登出'); });
