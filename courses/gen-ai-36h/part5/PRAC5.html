@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>換一張自己工作上的表單，從頭串一條流程</title>
 <!-- gen-ai-36h 共學頁模板：外觀比照本課既有頁面（頂欄、進度條、上下篇卡片、頁尾、coldtone 配色）。正文只放在 main，模板不寫內容。 -->
-<!-- 來源：PRAC5-自己串一條流程 v3 -->
+<!-- 來源：PRAC5-自己串一條流程 v4 -->
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--c-bg:#f7fafc;--c-surface:#eef3f9;--c-card:#fcfdfe;--c-border:#dee7ef;--c-border-soft:#e9eff5;--c-text:#344552;--c-muted:#586c80;--c-faint:#91a0ae;--c-head:#294f63;--c-title:#234b60;--c-main:#167d8d;--c-main-dark:#116775;--c-tint:#e7f5f4;--c-tint2:#f0f7f8;--c-tint-line:#d3e7e8;--c-bar:#46a2a9;--c-code:#203440;--radius:8px;--radius-sm:6px;--page-w:820px}
@@ -281,12 +281,13 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <h3>在 Make 建一條新流程：觸發和兩個 AI 模組</h3>
 <ul>
 <li>在 Make 建一個新的 scenario，取一個看得懂的名字，例如 <code>設備報修單分流（練習）</code>。</li>
-<li>加 Google Sheets 的 Watch New Rows，監看第 2 步的表單回覆分頁。</li>
+<li>加 Google Sheets 的 Watch New Rows，監看第 2 步的表單回覆分頁，Limit 改成 4。</li>
 <li>接著加 Google Gemini AI，Connection 直接選 5-2-2 建好的 Gemini 連線，不用再建；貼上第 3 步的指示，把內容那一行對應到表單的內容欄。</li>
 <li>再接一個 Google Gemini AI，一樣選那條連線，貼上第 4 步的指示，最後三行各自對應申請人姓名、內容、希望完成日期。</li>
 </ul>
-<p>這條流程是從頭建的，模組編號和需求單流程不一樣：照這個順序建，觸發是 1、判斷類別的 AI 是 2、寫摘要的 AI 是 3。後面貼「把幾段接起來的那一行」時，數字要換成 3，不是需求單的 8。</p>
-<p>卡住時：觸發回到 5-1-2；AI 模組的欄位回到 5-2-2 第 5 步；選現有連線與摘要模組的對應回到 5-3-2 第 3 步。</p>
+<p>這條流程是從頭建的，模組編號和需求單流程不一樣：照這個順序建，觸發是 1、判斷類別的 AI 是 2、寫摘要的 AI 是 3。後面貼「把幾段接起來的那一行」時，數字要用 3，不是需求單的 9。數字已經改好的版本放在這裡，後面用到時直接複製：</p>
+<pre data-kind="複製">&#123;&#123;join(map(3.candidates[1].content.parts; "text"); emptystring)&#125;&#125;</pre>
+<p>卡住時：觸發回到 5-1-2；AI 模組的欄位回到 5-2-2 第 6 步；選現有連線與摘要模組的對應回到 5-3-2 第 3 步。</p>
 <p data-kind="看到">做完會看到：一排三個模組，名稱旁的小數字依序是 1、2、3。</p>
 </section>
 
@@ -296,18 +297,18 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <li>在第二個 AI 模組後面加 Router。</li>
 <li>每一個類別建一條路：篩選條件是判斷類別那個 AI 模組的 Result「包含」那個類別名稱。</li>
 <li>每條路先接 Add a Row，寫進處理紀錄，處理狀態寫「交給」加類別名稱。</li>
-<li>再接 Gmail，寄給那一類的窗口：照你在「這次要你自己做的判斷」決定的，直接寄的用 Send an email，要人先看過的用 Create a draft email。內文放寫摘要那個 AI 模組的回答，用 5-3-2 那一行把幾段接起來，數字改成 3。</li>
+<li>再接 Gmail，寄給那一類的窗口：照你在「這次要你自己做的判斷」決定的，直接寄的用 Send an email，要人先看過的用 Create a draft email。內文放寫摘要那個 AI 模組的回答，貼上第 6 步那個 3 號的複製框。</li>
 </ul>
-<p>卡住時：Router 和篩選回到 5-2-2 第 6、7 步；通知信回到 5-3-2 第 4～6 步。</p>
+<p>卡住時：Router 和篩選回到 5-2-2 第 8、9 步；通知信回到 5-3-2 第 4～6 步。</p>
 <p data-kind="看到">做完會看到：Router 後面分出的路，和你定的類別一樣多，每條路的盡頭是一個 Add a Row 加一個 Gmail。</p>
 </section>
 
 <section data-kind="步驟" data-label="8">
 <h3>加缺資料那條路，並打開保留未完成的執行</h3>
 <ul>
-<li>在 Router 再加一條路。篩選的第一格貼上 5-3-2 那一行（數字改成 3，也就是寫摘要的 AI 模組），比較方式選 Does not contain，第二格打 <code>缺的資料：無</code>。</li>
-<li>這條路接 Google Gemini AI，貼上第 5 步的補件信指示。記下這個模組名稱旁的小數字：每個人建的順序不同，不一定是需求單流程的 13。</li>
-<li>再接 Gmail 的 Create a draft email，收件人是申請人 Email；內文貼同一行，數字改成剛才記下的補件信模組編號。</li>
+<li>在 Router 再加一條路。篩選的第一格貼上第 6 步那個 3 號的複製框（寫摘要的 AI 模組），比較方式選 Does not contain，第二格打 <code>缺的資料：無</code>。</li>
+<li>這條路接 Google Gemini AI，貼上第 5 步的補件信指示。記下這個模組名稱旁的小數字：每個人建的順序不同，不一定是需求單流程的 14。</li>
+<li>再接 Gmail 的 Create a draft email，收件人是申請人 Email；內文用同一行，但數字要換成剛才記下的補件信模組編號：先把 3 號那一行貼到記事本，把 3 改成這個數字，再貼進 Make。</li>
 <li>打開 Scenario settings，把 Store incomplete executions 選 Yes，按 OK，再按 Save。</li>
 </ul>
 <p>卡住時：缺資料那條路回到 5-3-3 第 3～5 步；保留未完成的執行回到 5-4-2 第 1 步。</p>
@@ -323,7 +324,7 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <li>打開 Gmail 的「草稿」，照 5-3-3 第 7 步看每一封：要補的資料是不是真的缺。練習資料的 email 是假的，不要按寄出。</li>
 <li>判得和 AI 對話工具不一樣的，回頭補規則，Make 裡和文件裡都要改。</li>
 </ul>
-<p>為什麼一次只送 4 張：這條流程每張單最多問 Gemini 三次，4 張是 12 次，不會超過免費金鑰每分鐘 15 次的上限。</p>
+<p>為什麼一次只送 4 張：第 6 步把 Limit 設成 4，一次 Run once 最多讀 4 張。這條流程每張單最多問 Gemini 三次，4 張是 12 次，不會超過免費金鑰每分鐘 15 次的上限。</p>
 <p>卡住時：結果不對，回到 5-2-2 的「換了 AI，要用同幾張單再驗一次」；流程出錯，用 5-4-1 的「讀錯誤訊息」指示，再照 5-4-2 第 6 步接著跑。</p>
 <p data-kind="看到">做完會看到：每張單在處理紀錄各一列；每張單的窗口各收到一封通知；缺資料的那張，草稿裡多了一封補件信。</p>
 </section>
@@ -353,7 +354,7 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 　1. 用「讀錯誤訊息」的指示，看是哪一步出錯、哪些已經做完。
 　2. 修好原因。
 　3. 到 INCOMPLETE EXECUTIONS 讓那一筆接著跑，不要從頭重跑。
-要注意的限制：一次 Run once 不要超過 4 張單（Gemini 免費金鑰每分鐘 15 次）。
+要注意的限制：觸發的 Limit 設 4，一次最多處理 4 張單；一分鐘內不要連按好幾次 Run once（Gemini 免費金鑰每分鐘 15 次）。
 
 我的流程資料：</pre>
 <p>卡住時：出錯時的做法回到 5-4-1 和 5-4-2 第 6 步。</p>

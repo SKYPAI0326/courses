@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>把指示放進 Make：AI 判斷部門，流程分成四條路</title>
 <!-- gen-ai-36h 共學頁模板：外觀比照本課既有頁面（頂欄、進度條、上下篇卡片、頁尾、coldtone 配色）。正文只放在 main，模板不寫內容。 -->
-<!-- 來源：5-2-2-依部門分流 v1 -->
+<!-- 來源：5-2-2-依部門分流 v2 -->
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--c-bg:#f7fafc;--c-surface:#eef3f9;--c-card:#fcfdfe;--c-border:#dee7ef;--c-border-soft:#e9eff5;--c-text:#344552;--c-muted:#586c80;--c-faint:#91a0ae;--c-head:#294f63;--c-title:#234b60;--c-main:#167d8d;--c-main-dark:#116775;--c-tint:#e7f5f4;--c-tint2:#f0f7f8;--c-tint-line:#d3e7e8;--c-bar:#46a2a9;--c-code:#203440;--radius:8px;--radius-sm:6px;--page-w:820px}
@@ -169,12 +169,20 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <p data-kind="位置">生成式 AI 工作應用班｜Part 5 用 AI 整理訊息，交給 Make 自動處理｜5-2（第二篇）</p>
 <h1>把指示放進 Make：AI 判斷部門，流程分成四條路</h1>
 <p data-kind="導言">上一篇，你在 AI 對話工具裡把「判斷部門」的指示試到穩定，存在自己的文件裡。這一篇要把它交給流程：每收到一張需求單，Make 就把需求內容連同這段指示送給 AI，拿到「行政」「設計」「行銷」「其他」其中一個詞，再依這個詞把單子送往不同的路，在處理紀錄寫下「交給哪個部門」。</p>
-<p>做完以後，禾光的需求單會這樣流動：同事送出 → 流程讀到新的一列 → AI 判斷部門 → 流程依部門分開走 → 處理紀錄寫下「交給行政」或「交給設計」。這是 5-1-1 拆出來的第 2 步，第一次由 AI 和流程一起完成。</p>
-<p><strong>讀完這一篇，你會學會</strong>：申請一把 Gemini 金鑰，讓 Make 能使用 AI；把試好的指示放進 Make 的 AI 模組，並指定它讀哪一欄；用 Router 和篩選，讓流程依 AI 的回答分成幾條路；放進流程後，再用同一批單驗一次，判錯了就補規則。</p>
+<p>做完以後，禾光的需求單會這樣流動：同事送出 → 流程讀到新的一列 → AI 判斷部門 → 判斷結果寫回表單回覆的同一列 → 流程依部門分開走 → 處理紀錄寫下「交給行政」或「交給設計」。這是 5-1-1 拆出來的第 2 步，第一次由 AI 和流程一起完成。</p>
+<p><strong>讀完這一篇，你會學會</strong>：申請一把 Gemini 金鑰，讓 Make 能使用 AI；把試好的指示放進 Make 的 AI 模組，並指定它讀哪一欄；把 AI 的判斷寫回表單回覆的同一列；用 Router 和篩選，讓流程依 AI 的回答分成幾條路。放進流程後，再用同一批單驗一次，判錯了就補規則。</p>
 
 <p data-kind="段">Make 要怎麼使用 AI：金鑰</p>
 <p>上一篇是你自己打開 AI 對話工具、貼上指示。放進流程以後，換成 Make 替你去問 AI。這門課讓 Make 使用的是 Google 的 AI「Gemini」：Make 每問一次，Google 都要知道是誰在用，所以你要先向 Google 申請一把<strong>金鑰</strong>（英文是 API Key），再交給 Make。</p>
 <p>金鑰就像一組密碼：一長串英文和數字，誰拿到它，就能用你的名義使用 Gemini。所以只把它貼在 Make 的連線設定裡，不要傳給別人，也不要貼在公開的地方。申請金鑰的地方叫 <strong>Google AI Studio</strong>，用你的 Google 帳號登入就能申請；免費方案不需要綁信用卡，練習用的量也不會產生費用。</p>
+
+<p data-kind="段">把 AI 的判斷寫回原本那一列</p>
+<p>這一篇做完，四條路會各在處理紀錄記一筆，例如「交給行政」。處理紀錄像一本流水帳：誰的單、交給誰、之後處理到哪，一筆一筆往下記。可是想知道「這一批單各被判成什麼」，就得拿處理紀錄回頭對表單回覆，一張一張找。所以在分路之前，先把 AI 的答案寫回表單回覆，寫在那張單自己的那一列。打開表單回覆，整批單的判斷結果一眼就看得到。</p>
+<p>想像收發室收到一疊申請單。收發室另外有一本登記簿，記交給誰、處理到哪；分派好之後，還會在每張單的角落蓋一個「已分派：行政」的章。單還是原本那張，只是多了一格分派結果，翻到哪一張都看得到，不必再去查登記簿。</p>
+<p>寫回這一步放在分路之前：每張單不管走哪一條路，都只寫一次。如果放進每一條路，同樣的設定就要做四次。</p>
+<p>做這件事的模組是 Google Sheets 的 <strong>Update a Row</strong>（更新一列）。它和 5-1-2 用的 Add a Row 不一樣：Add a Row 在最下面加一列新的；Update a Row 是找到已經存在的某一列，改其中幾格。</p>
+<p>要找到「那張單的那一列」，靠的是列號。監看新增的列讀到每張單時，會一起交出它在第幾列，叫 <strong>Row number</strong>（列號）。把這個列號交給 Update a Row，它就知道要改哪一列。</p>
+<p>Update a Row 只填你要寫的那一格，其他格留空。留空的格不會被清掉，同事填的申請人、需求內容都還在。</p>
 
 <p data-kind="段">Make 怎麼依 AI 的回答分路：Router 和篩選</p>
 <p>到目前為止，你的流程都是一條直線：觸發 → 動作。這一篇要讓它在 AI 判斷完以後分岔，用到兩樣新東西。</p>
@@ -192,11 +200,12 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <p>這也是 5-2-1 要你把指示試穩的原因：AI 只回一個詞，一張單就只會通過一個檢查站；如果 AI 回了一大段，裡面同時寫到「行政」和「設計」，這張單就會同時走進兩條路。</p>
 
 <p data-kind="段">開始動手</p>
-<p>動手前先知道三件事。</p>
+<p>動手前先知道四件事。</p>
 <ul>
 <li><strong>這一篇建一條新流程</strong>：5-1-2 那條「需求單自動記錄（練習）」不用改，保持原樣。新流程叫「需求單依部門分流（練習）」，同樣監看「表單回覆 1」。</li>
 <li><strong>先多準備兩張單</strong>：目前表單回覆只有王小美一張，只會走行政那條路。先多填兩張，才看得出流程真的分開走。</li>
-<li><strong>點數</strong>：這條流程每處理一張單，大約用掉 2 點（AI 一次、寫入一次）。</li>
+<li><strong>表單回覆要多一欄</strong>：AI 的判斷要寫回表單回覆，所以先在最右邊加一欄「AI判斷部門」。</li>
+<li><strong>點數</strong>：這條流程每處理一張單，大約用掉 3 點（AI 判斷一次、寫回一次、寫入處理紀錄一次）；每按一次執行，觸發另外算 1 點。5-1-2 說的「每張 2 點」，是把觸發算在一張單裡。</li>
 </ul>
 
 <section data-kind="步驟" data-label="1">
@@ -211,6 +220,15 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 </section>
 
 <section data-kind="步驟" data-label="2">
+<h3>在表單回覆加一欄「AI判斷部門」</h3>
+<ul>
+<li>打開需求單的回覆試算表，點下方的「表單回覆 1」分頁。</li>
+<li>在第 1 列、「希望完成日期」右邊那一格，打 <code>AI判斷部門</code>，按 Enter。</li>
+</ul>
+<p data-kind="看到">做完會看到：第 1 列最右邊多了一欄「AI判斷部門」，下面三列都還是空的。</p>
+</section>
+
+<section data-kind="步驟" data-label="3">
 <h3>申請 Gemini 金鑰</h3>
 <ul>
 <li>在瀏覽器網址列輸入 <code>aistudio.google.com/apikey</code>，按 Enter，用你的 Google 帳號登入。</li>
@@ -221,35 +239,38 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <p data-kind="看到">做完會看到：「API Keys」頁面上有一把金鑰，下方標著「Free tier」（免費方案）。</p>
 </section>
 
-<section data-kind="步驟" data-label="3">
+<section data-kind="步驟" data-label="4">
 <h3>建新流程，加上監看新增的列</h3>
 <ul>
 <li>在 Make 左邊選單點 <strong>Scenarios</strong>，再點 <strong>Create scenario</strong>。</li>
-<li>加 Google Sheets 的 <strong>Watch New Rows</strong>，選「Google 連線（練習）」、你的「(回覆)」試算表、分頁「表單回覆 1」，按 <strong>Save</strong>。</li>
+<li>加 Google Sheets 的 <strong>Watch New Rows</strong>，選「Google 連線（練習）」、你的「(回覆)」試算表、分頁「表單回覆 1」。</li>
+<li>把 <strong>Limit</strong> 改成 <code>4</code>，按 <strong>Save</strong>。</li>
 <li>「Choose where to start」選 <strong>All</strong>，按 <strong>Save</strong>。</li>
 </ul>
-<p>這一步和 5-1-2 建觸發的做法一樣。選 All 是為了讓三張單都被讀到。</p>
+<p>這一步和 5-1-2 建觸發的做法一樣。Limit 改成 4，三張單才會在一次執行裡都讀到；選 All，是為了讓已經在表裡的三張單都被讀到。</p>
 </section>
 
-<section data-kind="步驟" data-label="4">
+<section data-kind="步驟" data-label="5">
 <h3>加 AI 模組，連上 Gemini</h3>
 <ul>
 <li>把滑鼠移到觸發模組右邊，按冒出來的 <strong>＋</strong>。</li>
 <li>搜尋 <code>Google Gemini AI</code>，點 <strong>Generate a response</strong>（產生回答）。</li>
 <li>點一下這個新模組，在 <strong>Connection</strong> 那一欄按 <strong>Create a connection</strong> 或 <strong>Add</strong>。</li>
 <li>連線名稱改成 <code>Gemini 連線（練習）</code>。</li>
-<li>在 <strong>API Key</strong> 那一欄貼上第 2 步複製的金鑰，按 <strong>Save</strong>。</li>
+<li>在 <strong>API Key</strong> 那一欄貼上第 3 步複製的金鑰，按 <strong>Save</strong>。</li>
 </ul>
 <figure><img src="圖/5-2-2-Gemini連線.jpg" alt="Google Gemini AI 模組的設定，Connection 已選好一個 Gemini 連線"></figure>
 <p data-kind="看到">做完會看到：Connection 顯示「Gemini 連線（練習）」，下面多出 AI Model、Messages 等欄位。</p>
 </section>
 
-<section data-kind="步驟" data-label="5">
+<section data-kind="步驟" data-label="6">
 <h3>把試好的指示放進 AI 模組</h3>
 <ul>
 <li>在 <strong>AI Model</strong>（AI 模型）選 <strong>Gemini 3.5 Flash Lite</strong>。</li>
-<li>在 <strong>Messages</strong>（訊息）的 Item 1，<strong>Role</strong>（角色）選 <strong>User</strong>。</li>
-<li>在 <strong>Parts</strong> 的 Item 1，<strong>Message Type</strong>（訊息類型）選 <strong>Text</strong>（文字）。</li>
+<li>在 <strong>Messages</strong>（訊息）找到 Item 1；如果還沒有 Item 1，先按 <strong>+ Add item</strong>。</li>
+<li>在 Item 1 的 <strong>Role</strong>（角色）選 <strong>User</strong>。</li>
+<li>在 <strong>Parts</strong> 找到 Item 1；如果還沒有，同樣先按 <strong>+ Add item</strong>。</li>
+<li>在 Parts 的 Item 1，<strong>Message Type</strong>（訊息類型）選 <strong>Text</strong>（文字）。</li>
 <li>在下方出現的文字框，貼上你在 5-2-1 存好的指示。</li>
 <li>把游標放在最後一行「需求內容：」後面，點旁邊跳出的清單裡的 <strong>需求內容 (D)</strong>。</li>
 <li>按 <strong>Save</strong>。</li>
@@ -257,16 +278,30 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <p>最後一步和 5-1-2 的對應是同一件事：在 5-2-1，你每次手動把一張單的需求內容貼在「需求內容：」後面；放進流程以後，改成告訴 Make「這裡放表單回覆的需求內容那一欄」，每張單就會自動換成那張單的內容。</p>
 </section>
 
-<section data-kind="步驟" data-label="6">
-<h3>加 Router</h3>
+<section data-kind="步驟" data-label="7">
+<h3>把 AI 的判斷寫回表單回覆</h3>
 <ul>
 <li>把滑鼠移到 AI 模組右邊，按 <strong>＋</strong>。</li>
-<li>搜尋 <code>Router</code>，點 <strong>Router</strong>。</li>
+<li>搜尋 <code>Google Sheets</code>，點 <strong>Update a Row</strong>（更新一列）。</li>
+<li>選「Google 連線（練習）」、你的「(回覆)」試算表、分頁「表單回覆 1」。</li>
+<li>點 <strong>Row number</strong>（列號）的空格，從清單點 <strong>1. Row number</strong>（前面的 1 表示它來自第一個模組，也就是監看新增的列）。</li>
+<li>在下方各欄裡找到 <strong>AI判斷部門 (F)</strong>，點它的空格，從清單點 AI 模組底下的 <strong>Result</strong>。</li>
+<li>其他欄都留空，按 <strong>Save</strong>。</li>
 </ul>
-<p data-kind="看到">做完會看到：AI 模組後面多了一個綠色、帶箭頭的圓形模組，就是 Router。</p>
+<figure><img src="圖/5-2-2-07-寫回設定.jpg" alt="Update a Row 的設定：Sheet Name 是表單回覆 1，Row number 放了 1. Row number 的小標籤；下方 Values in columns 只有 AI判斷部門 (F) 放了 2. Result，其他欄都是空的"></figure>
+<p data-kind="看到">做完會看到：一排三個模組：監看新增的列、AI 模組、Update a Row。每個模組下方名稱旁邊，有一個灰底的小數字，是 Make 照模組加進來的順序給的編號，和 5-1-2 執行後出現的「處理了幾筆」小圓圈不一樣。Update a Row 的編號是 3。</p>
 </section>
 
-<section data-kind="步驟" data-label="7">
+<section data-kind="步驟" data-label="8">
+<h3>加 Router</h3>
+<ul>
+<li>把滑鼠移到 Update a Row 右邊，按 <strong>＋</strong>。</li>
+<li>搜尋 <code>Router</code>，點 <strong>Router</strong>。</li>
+</ul>
+<p data-kind="看到">做完會看到：Update a Row 後面多了一個綠色、帶箭頭的圓形模組，就是 Router。</p>
+</section>
+
+<section data-kind="步驟" data-label="9">
 <h3>建四條路</h3>
 <p>四條路的做法都一樣，只差在下表的三個值。每一條路都照下面的清單做一次。</p>
 <table>
@@ -286,28 +321,29 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 <li>在 <strong>Label</strong>（名稱）打表上的「篩選的名稱」。</li>
 <li>在 <strong>Condition</strong>（條件）的第一個空格，從清單點 AI 模組底下的 <strong>Result</strong>，也就是 AI 的回答。</li>
 <li>中間的比較方式選 <strong>Text operators</strong> 裡的 <strong>Contains</strong>（包含）。</li>
-<li>第二個空格打表上的「篩選條件：包含」那個詞，按 <strong>OK</strong>。</li>
+<li>第二個空格打表上的「篩選條件：包含」那個詞，按 <strong>Save</strong>。</li>
 </ul>
-<figure><img src="圖/5-2-2-完成的流程.jpg" alt="完成的流程：監看新增的列、Google Gemini AI、Router，Router 後面分出四條路，路上分別標著部門：行政、部門：設計、部門：行銷、部門：其他"></figure>
-<p data-kind="看到">做完會看到：Router 後面分出四條路，每條路的連線上標著篩選的名稱，例如「部門：行政」，路的盡頭各有一個 Add a Row。</p>
+<figure><img src="圖/5-2-2-完成的流程.jpg" alt="完成的流程：監看新增的列、Google Gemini AI、Update a Row、Router，Router 後面分出四條路，路上分別標著部門：行政、部門：設計、部門：行銷、部門：其他"></figure>
+<p data-kind="看到">做完會看到：Router 後面分出四條路，每條路的連線上標著篩選的名稱，例如「部門：行政」，路的盡頭各有一個 Add a Row。四個 Add a Row 的小數字是 5 到 8。</p>
 </section>
 
-<section data-kind="步驟" data-label="8">
+<section data-kind="步驟" data-label="10">
 <h3>取名、存檔、執行一次</h3>
 <ul>
 <li>點左上角的流程名稱，改成 <code>需求單依部門分流（練習）</code>。</li>
 <li>按下方的 <strong>Save</strong>。</li>
 <li>按 <strong>Run once</strong>。</li>
-<li>打開試算表的「處理紀錄」分頁。</li>
+<li>打開試算表的「表單回覆 1」分頁，看 AI判斷部門那一欄。</li>
+<li>再打開「處理紀錄」分頁。</li>
 </ul>
-<p data-kind="看到">做完會看到：處理紀錄多了三列。王小美「交給行政」、陳志明「交給設計」；許文傑那張，大概也會是「交給行政」。王小美在 5-1-2 已經記過一筆「已收到」，這是新流程替她記的第二筆。</p>
+<p data-kind="看到">做完會看到：表單回覆的 AI判斷部門那一欄，三列都填上了部門，前面同事填的欄位都沒變。處理紀錄多了三列：王小美「交給行政」、陳志明「交給設計」；許文傑那張，大概也會是「交給行政」。王小美在 5-1-2 已經記過一筆「已收到」，這是新流程替她記的第二筆。</p>
 </section>
 
 <p data-kind="段">換了 AI，要用同幾張單再驗一次</p>
-<p>許文傑的筆電當機，不是行政負責的事，為什麼會被判成行政？講師用同一段指示測過：在 AI 對話工具裡，這張單判成「其他」；放進 Make，換成 Gemini 來判，卻判成「行政」。推測是部門表寫了「行政：設備借用」，Gemini 把筆電也當成了設備。</p>
+<p>許文傑的筆電當機，不是行政負責的事，為什麼會被判成行政？同一段指示，在 AI 對話工具裡可能判成「其他」；放進 Make，換成 Gemini 來判，卻可能判成「行政」。原因大概是部門表寫了「行政：設備借用」，Gemini 把筆電也當成了設備。</p>
 <p>這就是上一篇沒辦法替你測到的地方：你在對話工具裡用的 AI，和 Make 裡用的 Gemini，不一定是同一個。同一段指示交給不同的 AI，讀法可能不一樣。所以在對話工具裡試穩只是第一關；放進流程以後，還要用同幾張單再驗一次，判錯的就回頭補規則。</p>
 
-<section data-kind="步驟" data-label="9">
+<section data-kind="步驟" data-label="11">
 <h3>補一句規則</h3>
 <ul>
 <li>點 AI 模組，打開設定。</li>
@@ -317,27 +353,33 @@ main pre[data-kind="複製"]{padding:44px 14px 14px}
 </ul>
 </section>
 
-<section data-kind="步驟" data-label="10">
+<section data-kind="步驟" data-label="12">
 <h3>再驗一次</h3>
 <ul>
 <li>打開需求單，再填一次許文傑那張（內容和第 1 步一樣），按 <strong>提交</strong>。</li>
 <li>回到 Make，按 <strong>Run once</strong>。</li>
-<li>打開「處理紀錄」。</li>
+<li>打開「表單回覆 1」和「處理紀錄」。</li>
+<li>在表單回覆找到第一次那列許文傑，如果 AI判斷部門寫著「行政」，手動改成 <code>其他</code>。</li>
 </ul>
 <p>為什麼要再填一次：5-1-2 說過，Make 會記得自己讀到哪一列。前三張這條流程已經讀過，再按 Run once 也不會重讀，所以要送一張新的單，讓流程用改好的指示判斷。</p>
-<p data-kind="看到">做完會看到：處理紀錄最下面多了一列，許文傑「交給其他」。</p>
+<p data-kind="看到">做完會看到：表單回覆最下面新的許文傑那一列，AI判斷部門寫著「其他」；處理紀錄最下面多了一列，許文傑「交給其他」。第一次那列許文傑，現在也寫著「其他」。</p>
+<p>為什麼要手動改舊的那一列：表單回覆是用來一眼看整批單判成什麼的，留著判錯的那一格，之後看的人會被誤導。處理紀錄裡那筆「交給行政」不用改，它記的是當時流程真的做過的事。</p>
 </section>
 
-<p>四張單、三個部門加上「其他」，你沒有替任何一張判斷部門。判斷交給了 AI，分路交給了流程，你做的是把指示寫清楚、放進去之後再驗一次：這就是 5-1-1 那張表上的第 2 步。要確認每張單走了哪條路，也可以點畫面下方的 History（執行紀錄），每條路會標出這張單有沒有通過篩選。</p>
+<p>四張單、三個部門加上「其他」，你沒有替任何一張判斷部門。判斷交給了 AI，分路交給了流程，你做的是把指示寫清楚、放進去之後再驗一次：這就是 5-1-1 那張表上的第 2 步。</p>
+<p>要確認每張單走了哪條路，按左上角的 ← 離開編輯畫面，點上方的 <strong>HISTORY</strong>（執行紀錄），點那一次執行，每條路會標出這張單有沒有通過篩選。編輯畫面下方工具列那個時鐘圖示是 Version history（版本紀錄），只記流程的存檔版本，看不到執行結果。</p>
 
 <h3>常見問題</h3>
 <details><summary>處理紀錄一列都沒有多</summary><p>可能是 AI 的回答沒有被任何一條路放行。打開執行紀錄，點 AI 模組看它回了什麼；如果回答多了字或和四個詞都不一樣，回到 5-2-1 的指示檢查規則那一行。也可能是金鑰沒有貼對，AI 模組會顯示錯誤，重新複製一次金鑰，再到 Connection 建一次連線。</p></details>
 <details><summary>同一張單在處理紀錄出現兩列，兩個部門</summary><p>AI 的回答裡同時出現兩個部門的名字。回到 5-2-1，用這張單的內容再試一次指示，必要時在規則加一句，讓它只回一個詞。</p></details>
+<details><summary>三張單只處理了兩張</summary><p>監看新增的列的 Limit 還是預設的 2。打開監看新增的列，把 Limit 改成 4，按 Save；剩下那一張，再按一次 Run once 就會處理。</p></details>
+<details><summary>表單回覆的 AI判斷部門那一欄是空的</summary><p>打開 Update a Row，確認 Row number 放的是 1. Row number，AI判斷部門 (F) 放的是 AI 模組的 Result。如果清單裡找不到 AI判斷部門 (F)，先確認表單回覆第 1 列真的有這一欄，再到 Update a Row 重新選一次分頁。</p></details>
 
 <section data-kind="讀完之後">
 <p>不看講義，試著用自己的話回答：</p>
 <ol>
 <li>Make 為什麼需要 Gemini 金鑰？拿到金鑰要注意什麼？</li>
+<li>Update a Row 和 Add a Row 差在哪裡？Update a Row 怎麼知道要改哪一列？</li>
 <li>Router 和篩選各做什麼？一張判斷成「行銷」的單，走到行政那條路的路口會發生什麼事？</li>
 <li>AI 模組指示最後的「需求內容：」後面，為什麼要放「需求內容 (D)」，而不是貼一張單的內容？</li>
 <li>指示已經在 AI 對話工具裡試穩了，為什麼放進 Make 之後還要再驗一次？</li>
