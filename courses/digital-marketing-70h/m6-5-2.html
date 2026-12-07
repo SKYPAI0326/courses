@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>改了之後，怎麼知道有沒有效？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 數位行銷 70h 共學講義模板。外觀沿用線上講義（m3-1-environment.html、assets/lesson-rewrite.css、assets/prompt-copy.css）的冷色版面；
+   定稿沒有 class，正文一律用元素與 data-kind 選擇器。 */
+:root{
+  --c-bg:#f7fafc;--c-surface:#e4ecf3;--c-card:#ffffff;--c-border:#d2dce6;--c-border-soft:#e8eef4;
+  --c-text:#2b3d4c;--c-muted:#586c80;--c-faint:#5d7083;--c-a2:#147685;--c-a2-dark:#0f5f6c;--c-a2-light:rgba(20,118,133,.08);--c-visited:#2d5669;
+  --radius:4px;--content-w:780px;
+  /* 定稿示意圖（SVG）用的變數名稱，對到本課色票，示意圖本身不改 */
+  --text:var(--c-text);--muted:var(--c-muted);--accent:var(--c-a2);--line:var(--c-border);--soft:var(--c-surface);--card:var(--c-card);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Noto Sans TC',-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--c-bg);color:var(--c-text);line-height:1.8;word-break:break-word;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+[id]{scroll-margin-top:72px}
+
+/* 頂部列、閱讀進度、頁尾（線上 .topbar / .progress-strip / .footer） */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:var(--c-text);color:#fff;padding:10px 16px;border-radius:0 0 6px 0;font-size:.85rem;text-decoration:none}
+.skip-link:focus{left:0}
+.topbar{position:sticky;top:0;z-index:50;height:56px;background:rgba(247,250,252,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--c-border);display:flex;align-items:center;padding:0 48px;gap:16px}
+.logo{font-family:'Noto Serif TC',serif;font-weight:700;font-size:1.05rem;color:var(--c-text);letter-spacing:.05em;text-decoration:none}
+.topbar-divider{width:1px;height:18px;background:var(--c-border)}
+.topbar-sub{font-size:.8rem;color:var(--c-muted)}
+.progress-strip{height:3px;background:transparent;position:sticky;top:56px;z-index:49}
+.progress-fill{height:100%;background:var(--c-a2);width:0%;transition:width .1s;opacity:.6}
+.footer{border-top:1px solid var(--c-border);padding:24px 48px;display:flex;align-items:center;gap:16px}
+.footer-logo{font-family:'Noto Serif TC',serif;font-size:.9rem;font-weight:700;color:var(--c-muted)}
+.footer-div{width:1px;height:14px;background:var(--c-border)}
+.footer-note{font-size:.75rem;color:var(--c-muted)}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c-text);outline-offset:2px;border-radius:4px}
+
+/* 導覽：返回模組頁、上一篇／下一篇（線上舊頁 .back-link / .nav-footer / .nav-btn）。
+   連結由下方腳本依檔名查表產生；查不到就整塊不顯示。 */
+.back-bar{max-width:var(--content-w);margin:0 auto;padding:72px 48px 0}
+.back-bar[hidden],.nav-footer[hidden]{display:none}
+.back-bar:not([hidden])+main{padding-top:0}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--c-muted);text-decoration:none;margin-bottom:32px}
+.back-link:hover{color:var(--c-a2)}
+.nav-footer{max-width:var(--content-w);margin:0 auto;padding:0 48px 64px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.nav-btn{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--c-a2);text-decoration:none;padding:10px 20px;border:1px solid rgba(20,118,133,.3);border-radius:var(--radius);transition:background .2s}
+.nav-btn:hover{background:rgba(20,118,133,.07)}
+.nav-btn.primary{background:var(--c-a2);color:#fff;border-color:var(--c-a2)}
+.nav-btn.primary:hover{background:#0f5f6c}
+
+/* 正文欄（線上 .lesson-hero ＋ .lesson-body） */
+main{display:block;max-width:100%;margin:0 auto;padding:0}
+main p{font-size:.92rem;line-height:1.85;margin:0 0 16px}
+main p[data-kind="位置"]{font-size:.73rem;color:var(--c-muted);letter-spacing:.08em;font-weight:500;line-height:1.7;margin:0 0 20px}
+main h1{font-family:'Noto Serif TC',serif;font-size:2rem;font-weight:700;line-height:1.3;letter-spacing:-.005em;color:var(--c-text);margin:0 0 36px}
+main p[data-kind="眉標"]{font-family:'Noto Serif TC',serif;font-size:.8rem;color:var(--c-a2);letter-spacing:.1em;font-weight:500;line-height:1.6;margin:64px 0 10px}
+main h2{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;line-height:1.4;color:var(--c-text);margin:64px 0 18px}
+main p[data-kind="眉標"]+h2{margin-top:0}
+main h3{font-family:'Noto Serif TC',serif;font-size:1.05rem;font-weight:700;line-height:1.5;color:var(--c-text);margin:28px 0 10px}
+main strong{font-weight:700;color:var(--c-text);text-decoration:underline;text-decoration-color:rgba(20,118,133,.18);text-decoration-thickness:.4em;text-underline-offset:-.22em;text-decoration-skip-ink:none;padding:0 1px}
+main h1,main h2{text-wrap:balance}
+main em{font-style:normal;font-weight:500;color:var(--c-a2)}
+main ul,main ol{margin:0 0 16px 1.4em;padding:0;line-height:1.9}
+main li{font-size:.92rem;margin:0 0 6px}
+main li>p{margin-bottom:6px}
+main a{color:var(--c-a2);font-weight:600;text-decoration-color:rgba(20,118,133,.45);text-decoration-thickness:1px;text-underline-offset:.18em}
+main a:visited{color:var(--c-visited);text-decoration-color:rgba(45,86,105,.45)}
+main a:hover{color:var(--c-a2-dark);text-decoration-color:currentColor}
+main code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;background:var(--c-surface);border:1px solid var(--c-border-soft);border-radius:2px;padding:1px 5px}
+
+/* 註：資料限制、參考來源（線上 .rw-source） */
+/* 範例（定稿格式：灰底；模組 4 起用到） */
+main p[data-kind="範例"]{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:14px 18px;margin:0 0 14px;font-size:.92rem;line-height:1.85}
+main p[data-kind="註"]{font-size:.8rem;color:var(--c-muted);line-height:1.75;margin:0 0 8px}
+main section[data-kind="讀完之後"]~p[data-kind="註"]{margin-top:0}
+main section[data-kind="讀完之後"]+p[data-kind="註"]{margin-top:40px}
+
+/* 引用原話（線上 .callout.key） */
+main blockquote{margin:20px 0;padding:18px 22px;background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-a2);border-radius:var(--radius)}
+main blockquote p{margin:0 0 8px}
+main blockquote>:last-child{margin-bottom:0}
+main cite{display:block;font-style:normal;font-size:.8rem;color:var(--c-muted);line-height:1.7;margin-top:8px}
+
+/* 表格（線上 .table-scroll ＋ .rw-table）；捲動外層由下方腳本執行時加上 */
+main .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:20px 0 24px}
+main .table-scroll>table{margin:0;min-width:100%}
+main table{width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.7;background:var(--c-card);margin:20px 0 24px}
+main th,main td{border:1px solid var(--c-border);padding:8px 12px;text-align:left;vertical-align:top}
+main th{background:var(--c-surface);font-weight:700}
+main table:not(.roadmap-table) th,main table:not(.roadmap-table) td{word-break:normal;overflow-wrap:normal}
+main table:not(.roadmap-table) th:first-child,main table:not(.roadmap-table) td:first-child{min-width:6.5em}
+
+/* 複製框（線上 .rw-prompt ＋ prompt-copy.css）；按鈕由下方腳本執行時加在框的上方 */
+main pre[data-kind="複製"]{background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-a2);border-radius:var(--radius);padding:14px 18px;margin:0 0 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:.9rem;line-height:1.85;color:var(--c-text)}
+main code[data-kind="複製"]{cursor:pointer}
+.copy-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:12px 0 8px}
+.copy-button{min-height:40px;padding:8px 13px;border:1px solid rgba(20,118,133,.36);border-radius:4px;background:var(--c-card);color:var(--c-a2);font:600 .78rem/1.2 'Noto Sans TC',sans-serif;letter-spacing:.02em;cursor:pointer;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.copy-button:hover{background:rgba(20,118,133,.08);border-color:var(--c-a2)}
+.copy-button.is-copied{background:var(--c-a2);border-color:var(--c-a2);color:var(--c-card)}
+.copy-button.is-error{border-color:#9a463d;color:#9a463d}
+.copy-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* 先想再看的解答（線上 .rw-reference） */
+main details{margin:20px 0;border:1px dashed var(--c-border);border-radius:var(--radius);background:var(--c-surface);padding:.8rem 1rem}
+main summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--c-a2)}
+main details[open]>summary{margin-bottom:.6rem}
+main details>:last-child{margin-bottom:0}
+
+/* 讀完之後：結尾自我檢查卡（線上 .rw-assign）— 全寬區塊 */
+main section[data-kind="讀完之後"]{max-width:100%;margin:0;padding:64px 48px 56px;background:var(--c-surface);border:none;border-top:3px solid var(--c-a2);border-radius:0}
+main section[data-kind="讀完之後"] > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main section[data-kind="讀完之後"]>:last-child{margin-bottom:0}
+main section[data-kind="讀完之後"] > p:first-child{font-family:'Noto Serif TC',serif;font-size:1.2rem;font-weight:700;margin-bottom:28px;text-align:center}
+main section[data-kind="讀完之後"] > p:first-child strong{font-size:inherit;background:none;text-decoration:none;padding:0}
+main section[data-kind="讀完之後"] > p:not(:first-child):not([data-kind]){background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;font-size:.92rem;line-height:1.85}
+main section[data-kind="讀完之後"] p[data-kind="註"]{margin-top:20px;padding-top:16px;border-top:1px dashed var(--c-border);background:transparent;border-left:none;border-right:none;border-bottom:none;border-radius:0}
+
+/* 圖、示意圖、長條 */
+main figure{margin:28px 0}
+main img{display:block;max-width:100%;height:auto;border:1px solid var(--c-border);border-radius:var(--radius)}
+main figcaption{font-size:.8rem;color:var(--c-muted);line-height:1.75;margin-top:10px}
+main figure[data-kind="示意"]{max-width:100%;overflow-x:auto;--line:#a9b8c6}
+/* 示意圖裡用 --line 的只有「訪談沒提到」那條點線；本課 --c-border 在淺底上幾乎看不到，只在示意圖內加深 */
+main figure[data-kind="示意"] svg{max-width:100%;height:auto}
+main figure[data-kind="長條"]{background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:18px 20px}
+main figure[data-kind="長條"] ol{list-style:none;margin:0;padding:0}
+main figure[data-kind="長條"] li{margin:10px 0;font-size:.88rem}
+main figure[data-kind="長條"] li::before{content:"";display:block;height:20px;background:var(--c-a2);border-radius:2px;width:var(--w,0);margin-bottom:4px}
+
+/* 英雄區 — 大面積留白 + 大標題 */
+main .hero-zone{max-width:100%;margin:0;padding:100px 48px 80px;background:var(--c-surface);border-bottom:3px solid var(--c-a2);text-align:center}
+main .hero-zone > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main .hero-zone p[data-kind="位置"]{margin-bottom:28px;letter-spacing:.12em}
+main .hero-zone h1{font-size:2.1rem;line-height:1.4;margin-bottom:28px;letter-spacing:-.01em}
+main .hero-zone .lead{font-size:1rem;line-height:1.9;color:var(--c-text);text-align:left;margin-bottom:16px}
+main .hero-zone > :last-child{margin-bottom:0}
+
+/* 章節區塊 — 交替白底/灰底 + 寬間距 */
+main .section-block{max-width:100%;padding:80px 48px 64px;position:relative}
+/* 區塊本身留左右邊距；裡面每個元素一律置中在正文欄，元素自己的 padding、margin 上下不受影響（2026-11-23 修跑位：眉標、複製框、範例、示意圖曾因自身規則權重較高而跳出正文欄） */
+main .section-block > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main .section-block:nth-child(odd of .section-block){background:var(--c-card)}
+main .section-block:nth-child(even of .section-block){background:var(--c-surface)}
+main .section-block::before{content:"";display:block;width:48px;height:3px;background:var(--c-a2);margin:0 auto 40px;max-width:var(--content-w);padding:0}
+main .section-block p[data-kind="眉標"]{margin-top:0;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--c-a2);font-weight:600}
+main .section-block h2{margin-top:10px;margin-bottom:28px;font-size:1.85rem;line-height:1.3}
+main .section-block > p.section-lead{font-size:1rem;line-height:2.1;color:var(--c-text);margin-bottom:24px}
+
+/* 路線圖卡片 */
+main .roadmap-table{border:none;background:transparent;border-collapse:separate;border-spacing:0;width:100%}
+main .roadmap-table thead{display:none}
+main .roadmap-table tr{display:flex;flex-direction:column;background:var(--c-card);border:1px solid var(--c-border);border-left:4px solid var(--c-a2);border-radius:var(--radius);padding:20px 24px;margin-bottom:12px;position:relative}
+main .section-block:nth-child(even of .section-block) .roadmap-table tr{background:var(--c-bg)}
+main .roadmap-table td{border:none;padding:0;display:block}
+main .roadmap-table td:first-child{font-family:'Noto Serif TC',serif;font-weight:700;font-size:.85rem;color:var(--c-a2);letter-spacing:.06em;margin-bottom:8px}
+main .roadmap-table td:last-child{font-size:.92rem;line-height:1.8}
+main .roadmap-table tr:not(:last-child)::after{content:"";position:absolute;left:22px;bottom:-14px;width:2px;height:14px;background:var(--c-a2);opacity:.4}
+
+/* 章節淡入 */
+main .section-block{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+main .section-block.visible{opacity:1;transform:translateY(0)}
+
+/* 註腳區 */
+main .footnotes-zone{max-width:var(--content-w);margin:0 auto;padding:32px 48px 48px}
+main .footnotes-zone p[data-kind="註"]{margin-top:0}
+
+@media(max-width:1024px){
+  .topbar{padding:0 32px}
+  .back-bar,.nav-footer{padding-left:32px;padding-right:32px}
+  main .hero-zone,
+  main .section-block,
+  main section[data-kind="讀完之後"],
+  main .footnotes-zone{padding-left:32px;padding-right:32px}
+}
+@media(max-width:600px){
+  .topbar{padding:0 16px}.topbar-sub,.topbar-divider{display:none}
+  .back-bar{padding:40px 20px 0}
+  .nav-footer{flex-direction:column;padding:0 20px 48px}
+  .nav-btn{width:100%;justify-content:center}
+  main .hero-zone{padding:60px 20px 48px}
+  main .hero-zone h1{font-size:1.55rem}
+  main .section-block{padding:48px 20px 40px}
+  main .section-block h2{font-size:1.4rem}
+  main .section-block::before{margin-bottom:24px}
+  main section[data-kind="讀完之後"]{padding:40px 20px 36px}
+  main .footnotes-zone{padding:24px 20px 36px}
+  main th,main td{padding:8px 10px}
+  main table:has(tr>:nth-child(4)){min-width:32em}
+  .copy-button{min-height:44px;padding:9px 14px}
+  .footer{padding:20px}
+  main .roadmap-table tr::after{left:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{.topbar,.progress-strip,.copy-toolbar,.skip-link,.back-bar,.nav-footer{display:none}body{background:#fff}main .hero-zone,main .section-block{background:transparent!important}main .section-block{opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<style id="_gs">
+#_gate{position:fixed;inset:0;z-index:9999;background:#f5f3ee;display:flex;align-items:center;justify-content:center;font-family:'Noto Sans TC',sans-serif}
+#_gate-box{width:100%;max-width:340px;padding:48px 36px;background:#fff;border:1px solid #d8d4cb;border-radius:6px;text-align:center}
+#_gate-title{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;color:#2c2b28;margin-bottom:8px}
+#_gate-sub{font-size:.8rem;color:#8c8880;margin-bottom:28px;line-height:1.7}
+#_gate-input{width:100%;padding:10px 14px;border:1px solid #d8d4cb;border-radius:6px;font-size:.95rem;font-family:inherit;background:#f5f3ee;color:#2c2b28;outline:none;text-align:center;letter-spacing:.15em;box-sizing:border-box}
+#_gate-input:focus{border-color:#6b7fa3;background:#fff}
+#_gate-btn{margin-top:12px;width:100%;padding:11px;background:#6b7fa3;color:#fff;border:none;border-radius:6px;font-size:.85rem;font-family:inherit;cursor:pointer;transition:background .2s}
+#_gate-btn:hover{background:#5c6f91}
+#_gate-err{font-size:.75rem;color:#b5703a;margin-top:10px;min-height:16px}
+</style>
+<div id="_gate">
+  <div id="_gate-box">
+    <div id="_gate-title">弄一下工作室</div>
+    <div id="_gate-sub">課程專屬講義<br>請輸入課程密碼</div>
+    <input id="_gate-input" type="password" placeholder="••••••••" autocomplete="off">
+    <button id="_gate-btn" onclick="_gc()">進入課程</button>
+    <div id="_gate-err"></div>
+  </div>
+</div>
+<script>
+(function(){const K='digimkt_auth',H='6d9278e29c0d1ab888cfabe6a73a06f54c124fb0a4bb3dfccd7720d3e80d9eb7';if(localStorage.getItem(K)==='1')sessionStorage.setItem(K,'1');if(sessionStorage.getItem(K)==='1'){var g=document.getElementById('_gate');if(g)g.style.display='none';return}async function _gc(){var v=document.getElementById('_gate-input').value,buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)),hex=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hex===H){sessionStorage.setItem(K,'1');document.getElementById('_gate').style.display='none'}else{document.getElementById('_gate-err').textContent='密碼錯誤，請再試一次'}}window._gc=_gc;document.getElementById('_gate-input').addEventListener('keydown',function(e){if(e.key==='Enter')_gc()})})()</script>
+
+<a href="#main" class="skip-link">跳至主要內容</a>
+<header class="topbar">
+  <a href="https://skypai0326.github.io/courses/" class="logo">弄一下工作室</a>
+  <div class="topbar-divider"></div>
+  <span class="topbar-sub">數位行銷人才培訓</span>
+</header>
+<div class="progress-strip" role="progressbar" aria-label="閱讀進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="prog"></div></div>
+
+<div class="back-bar" hidden></div>
+<main id="main" data-正文>
+<p data-kind="位置">數位行銷人才培訓｜模組 6 GA4 數據分析與決策｜6-5 從數據到決策（二）</p>
+<h1>改了之後，怎麼知道有沒有效？</h1>
+<p>上一篇把流失點寫成了一句假設：如果改 X，Y 會變，因為 Z。可是，改完之後，Y 真的變了，就代表改對了嗎？也許，別的地方跟著變差了；也許，那幾週剛好有別的事，把數字推了上去。</p>
+<p>這一篇要做的，是在改版的數字出來之前，先把「看哪些數字、和什麼比、怎樣算有效、什麼時候看」寫下來，收成一頁決策摘要。</p>
+<p><strong>讀完這一篇，你會學會：替一個改變選出三種要看的數字（主要、護欄、過程）；用同一種算法留下改之前的基線；知道前後比較會混進別的原因，並寫進摘要；把這些收成一頁決策摘要。</strong>現在讀的是 6-5 的第二篇，有練習，大約 40 分鐘。</p>
+
+<p data-kind="眉標">從你自己的經驗說起</p>
+<h2>開始走路上班，一個月後怎麼知道有沒有用？</h2>
+<p>先來想一下：你決定每天提早兩站下車、走路上班，想變瘦。一個月後，你站上體重計，少了 1 公斤。這樣，有用嗎？</p>
+<p>先別急著說有用。也許，你這個月膝蓋開始痛了，再走下去會受傷；也許，你其實一週只走了兩天，瘦下來，是因為這個月剛好感冒、吃得少。你看，只看體重這一個數字，這些都看不到。</p>
+<p>所以，你會想一起看三件事：體重有沒有變（你真正想要的）；膝蓋痛不痛（不能為了瘦而變糟的）；一週真的走了幾天（改變有沒有真的發生）。網站上的改版，其實也是這三種數字。</p>
+
+<p data-kind="眉標">撐起這一篇的觀念</p>
+<h2>一個改變，看三種數字</h2>
+<p>這三種數字，在這門課裡，叫主要指標、護欄指標、過程指標。</p>
+<table>
+<thead><tr><th>種類</th><th>回答什麼</th><th>走路上班的例子</th><th>從哪裡拿</th></tr></thead>
+<tbody>
+<tr><td>主要指標</td><td>想變好的那一步，有沒有變好</td><td>體重</td><td>6-5-1 假設裡的 Y</td></tr>
+<tr><td>護欄指標</td><td>改了之後，別的地方有沒有變糟</td><td>膝蓋痛不痛</td><td>改變最可能拖累的下一步</td></tr>
+<tr><td>過程指標</td><td>改變有沒有真的被看到、被用到</td><td>一週走了幾天</td><td>改的那個東西本身</td></tr>
+</tbody>
+</table>
+<p>主要指標，只選一個，而且要事先決定。6-5-1 提過的微軟實驗團隊 Ron Kohavi 等人，在書和論文裡，都是這樣建議的。理由是：看的數字越多，湊巧看起來變好的就越多，到最後，什麼結果都能說成有效。</p>
+<p>至於護欄這個名字，Kohavi 等人用郵輪來比喻：在一艘船上試著改善餐點或燈光，乘客的安全就是護欄，不管餐點改得多好，安全都不能變差。放到網站上，護欄就是你不願意為了這次改變而犧牲的那一步。</p>
+<p>過程指標，回答的是更前面的問題：改的東西，人到底看到了沒有？主要指標沒變的時候，先看它。如果人根本沒看到新的按鈕，那就不是 Z 猜錯了，而是改變沒有發生。</p>
+<figure data-kind="示意"><svg viewBox="0 0 540 230" width="100%" role="img" aria-label="三種數字依序看：過程指標問改變被看到了嗎，主要指標問那一步有沒有變好，護欄指標問別的地方有沒有變糟" xmlns="http://www.w3.org/2000/svg" style="max-width:540px;display:block;margin:0 auto;font-family:inherit">
+<rect x="10" y="30" width="160" height="90" rx="10" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5"></rect>
+<text x="90" y="62" font-size="14" font-weight="700" text-anchor="middle" style="fill:var(--text,#2b2a27)">過程指標</text>
+<text x="90" y="86" font-size="12" text-anchor="middle" style="fill:var(--text,#2b2a27)">改變被看到了嗎？</text>
+<rect x="190" y="30" width="160" height="90" rx="10" style="fill:var(--soft,#f1eadb);stroke:var(--accent,#8a6a2f);stroke-width:2"></rect>
+<text x="270" y="62" font-size="14" font-weight="700" text-anchor="middle" style="fill:var(--text,#2b2a27)">主要指標</text>
+<text x="270" y="86" font-size="12" text-anchor="middle" style="fill:var(--text,#2b2a27)">那一步變好了嗎？</text>
+<rect x="370" y="30" width="160" height="90" rx="10" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5"></rect>
+<text x="450" y="62" font-size="14" font-weight="700" text-anchor="middle" style="fill:var(--text,#2b2a27)">護欄指標</text>
+<text x="450" y="86" font-size="12" text-anchor="middle" style="fill:var(--text,#2b2a27)">別的地方變糟了嗎？</text>
+<line x1="170" y1="75" x2="190" y2="75" style="stroke:var(--accent,#8a6a2f);stroke-width:2"></line>
+<line x1="350" y1="75" x2="370" y2="75" style="stroke:var(--accent,#8a6a2f);stroke-width:2"></line>
+<text x="90" y="150" font-size="11" text-anchor="middle" style="fill:var(--text,#2b2a27)">沒看到：改變沒發生</text>
+<text x="270" y="150" font-size="11" text-anchor="middle" style="fill:var(--text,#2b2a27)">沒變好：回去看 Z</text>
+<text x="450" y="150" font-size="11" text-anchor="middle" style="fill:var(--text,#2b2a27)">變糟：先停下來看</text>
+<text x="20" y="200" font-size="11" style="fill:var(--text,#2b2a27)">先寫好基線和怎樣算，才開始看改版後的數字。</text>
+</svg><figcaption>三種數字，從左往右看。這張是示意。</figcaption></figure>
+
+<h2>基線：同一種算法、改之前的數字</h2>
+<p>有了要看的數字，還得有東西可以比。改之前的那個數字，就叫基線。</p>
+<p>基線，要用同一種算法。6-4-1 說過，封閉式和開放式算出來的人數不一樣；6-1 也說過，算人和算次不一樣。改版前用封閉式、依裝置算出手機 5.6%，改版後，就要用同樣的步驟、同樣的封閉式、同樣依裝置來算；不然，差出來的，可能只是算法不同。</p>
+<p>基線的數字，現在就寫下來。不要等到要比的時候，才回到 GA4 重新做一次漏斗，把那段時間的數字叫出來。</p>
+<p>原因是，漏斗要在探索裡做，而探索看得到的資料，是有期限的：GA4 預設只保留 2 個月，可以改成 14 個月。等到要比的時候，改版前的那段，可能已經過了期限，叫不出來了。</p>
+<p>至於過程指標，如果要用一個新的事件，改版前根本沒有數字，基線就寫「新事件，改版前沒有數字」；它是用來看改變有沒有被看到的，不拿來和改版前比。</p>
+
+<h2>怎樣算有效，什麼情況先停</h2>
+<p>4-2-2 寫 30 天測試時說過，先寫好怎樣算，再開始。這一篇，把它寫成兩句話：怎樣算有效、什麼情況先停。</p>
+<p>怎樣算有效，得寫出數字和時間：第幾週看、主要指標到多少、護欄不低於多少。數字最好有理由，比方說「追上另一種裝置原本的水準」，而不是隨便寫一個好聽的數字。</p>
+<p>至於什麼情況先停，寫的是數字不能信，或者改壞了的時候。比方說，要算的事件沒記到、記了兩次，算出來的比例都不能信，這時候要先修追蹤。</p>
+
+<h2>觀察多久：人少，要等比較久</h2>
+<p>人越多，看得出來的差別就越小。反過來說，人少的時候，只有差別很大，才看得出來；差一點點，可能只是那幾天剛好多來了幾個人。</p>
+<p>所以，觀察的時間要照人數來定，而且以整週為單位。Kohavi 等人建議至少看一到兩週，因為週末來的人常常和平日不一樣。</p>
+<p>還有一件事：不要每天打開來看，一看到變好，就宣布成功。邊跑邊看、看到想要的結果就停，最後相信的，常常只是湊巧的起伏；做線上實驗計算工具的 Evan Miller，2010 年就寫過文章，專門提醒這件事。時間先寫好，時間到了再看。</p>
+
+<h2>前後比較，會混進別的原因</h2>
+<p>最嚴謹的做法，是 6-5-1 說的線上實驗：同一段時間，把一部分的人隨機分去看新版、其他人看舊版，再比兩邊，也叫對照實驗。兩邊在同一段時間，季節、活動、天氣都一樣，差出來的，才是改變造成的。</p>
+<p>拿改版後的幾週，比改版前的幾週，就叫前後比較。而它，會混進別的原因。在 Kohavi 等人 2009 年一份談微軟線上實驗的報告裡，有一個微軟房地產網站 MSN Real Estate 的實驗，同一份資料，用了兩種比法：</p>
+<table>
+<thead><tr><th>怎麼比</th><th>新版比舊版好多少</th></tr></thead>
+<tbody>
+<tr><td>同一週裡比（第 1 週）</td><td>1.93%</td></tr>
+<tr><td>同一週裡比（第 2 週）</td><td>2.09%</td></tr>
+<tr><td>前後比：第 2 週的新版比第 1 週的舊版</td><td>11.38%</td></tr>
+</tbody>
+</table>
+<p>多出來的部分，作者說是外部因素造成的，不是改變。如果只做前後比較，就會以為改變的效果大了好幾倍。</p>
+<p>可是，大部分的小網站，沒有做對照實驗的工具。Google 原本的實驗工具 Optimize，在 2023 年 9 月已經停止服務了。所以，只用 GA4 的小網站，實際上常常只能做前後比較。</p>
+<p>能做的，是在摘要裡老實寫下「這段時間還發生了什麼」，看的時候，把它們考慮進去；能切開看的，就切開看。這是這門課的建議做法，不是哪一份研究的結論。</p>
+
+<p data-kind="眉標">回到山徑咖啡</p>
+<h2>替已經上線的改版，寫一頁決策摘要</h2>
+<p>6-5-1 寫好了山徑的假設：第一個畫面放上並排比較和預約按鈕，手機開始填預約的比例會從 5.6% 上升。下面就一步一步，把它收成一頁。</p>
+<p><strong>第一步，主要指標。</strong>它就是假設裡的 Y：手機的人，從看商品頁到開始填預約的比例。在 6-4 的漏斗探索裡看，封閉式、依裝置細分。基線，是比較表上線前的 30 天，5.6%（1,080 人裡 60 人）。</p>
+<p>其實，山徑原本列的指標裡，還有一個「完成試握預約的人數」。那為什麼不拿它當主要指標？因為，它還要經過 9 欄的表單；表單這一輪沒改，預約人數變不變，有一半要看表單。這次的改變落在第一步，主要指標就看第一步。</p>
+<p><strong>第二步，護欄指標。</strong>想一下，這個改變可能拖累哪裡。按鈕放到第一個畫面，會有更多還沒想清楚的人，按下去開始填；他們碰到 9 欄的表單，可能填一半就走。所以，護欄就是下一步：開始填之後完成的比例，基線 45.4%（108 人裡 49 人）。</p>
+<p>這個比例，看的是全部裝置。護欄看的裝置，要和改變影響到的裝置一樣：第一個畫面的改變，手機和電腦都有；表單，也是同一份。</p>
+<p>護欄的線，不畫在完成率上，而是畫在完成的人數上。開始填的人變多時，完成率可能掉一點；可是完成的人數還是變多，這不是改壞了。那真正改壞了，是什麼樣子？是開始的人變多、完成的人卻比改版前少。所以，護欄寫成：完成率和完成人數一起看，完成的人數不能少於改版前的 49 人。</p>
+<p><strong>第三步，過程指標。</strong>改的東西，是第一個畫面上的比較表，所以過程指標是「有沒有人打開、看到比較表」，事件 <code>comparison_open</code>。可是 6-1-1 說過，怎麼才算「看了」，還沒設好；模組 7 設好之後才有數字。</p>
+<p>在那之前，主要指標還是照看，因為預約的兩個事件一直在記；只是主要指標沒變時，就說不出是人沒看到，還是 Z 猜錯了。</p>
+<p><strong>第四步，基線一起存下來。</strong>前三步的基線，連同算法和期間，現在就寫進摘要。算法，寫漏斗的三步、封閉式、依裝置；期間，寫比較表上線前的 30 天。過程指標，就寫「新事件，改版前沒有數字」。</p>
+<p><strong>第五步，怎樣算有效。</strong>門檻，要有理由。Z 的兩個理由裡，「要往下滑三個畫面才看得到預約入口」，只有手機有，電腦沒有。把它拿掉，手機應該往電腦靠過去。所以，山徑團隊把門檻定在電腦改版前的比例：8.9%。</p>
+<p>門檻是：改版後的 30 天，手機從看商品頁到開始填預約的比例到 8.9% 以上，而且完成的人數不少於改版前的 49 人。這是山徑團隊替自己定的門檻。</p>
+<p>可是 6-5-1 還留下兩種可能：很多人用手機只是隨手點進來看看；也有人用手機先看、回家用電腦預約。這兩種，改商品頁拿不掉，所以就算 Z 猜對了，手機也可能停在 8.9% 下面。</p>
+<p>門檻還是定在 8.9%，是因為團隊想知道的就是：手機上的阻礙拿掉之後，追不追得上電腦。</p>
+<p>到不了的時候，要怎麼讀？這也先寫好：看手機落後電腦多少。改版前，手機是 5.6%、電腦是 8.9%。到了改版後，就拿同一段時間的手機和電腦，再比一次。電腦也有第一個畫面的改變，所以比的，是電腦改版後的數字，不是 8.9%。</p>
+<p>那兩種習慣，改版前就在，改版後也在，不會讓手機落後的那一截變小。所以，落後變小了，就表示滑三個畫面這個原因，真的拉低過手機。</p>
+<p>手機有變好、卻沒到 8.9% 時，照這個讀：落後變小了，就不說 Z 猜錯，照計畫補觀察期，到下一次判讀再看。</p>
+<p>落後沒變小，就回去看 Z，排進下一輪修正。</p>
+<p><strong>第六步，觀察多久。</strong>山徑的手機，一個月只有 60 人開始填，平均一週十幾個人；差幾個人，比例就跳很多，所以不看一週，而是看整整四週；判讀時數字拿 30 天，和基線一樣長，完成的人數才能和 49 人比。</p>
+<p><strong>誰在什麼時候看</strong>，照山徑這一期的 90 天行銷計畫。週數，是從計畫開始算的：</p>
+<table>
+<thead><tr><th>時間</th><th>做什麼</th></tr></thead>
+<tbody>
+<tr><td>第 4 週</td><td>比較表和按鈕上線；確認預約的兩個事件都記得到</td></tr>
+<tr><td>第 8 週</td><td>第一次判讀（上線後約四週）</td></tr>
+<tr><td>第 12 週</td><td>決定保留、修正或停止</td></tr>
+</tbody>
+</table>
+<p>看的人，是山徑團隊裡負責數字的量測負責人：每週記下數字，但到第 8、12 週才判斷。</p>
+<p><strong>第七步，什麼情況先停。</strong>先停，和沒有效不一樣：沒有效，是數字沒變好；先停，是數字不能信，或者改壞了。</p>
+<p>數字不能信：預約的兩個事件只要有一個漏記或記了兩次，就先修追蹤，不判斷成敗。</p>
+<p>改壞了：開始的人變多、完成的人卻比改版前的 49 人少，就先停下來，看表單那一步出了什麼事。</p>
+<p><strong>第八步，這段時間還發生了什麼。</strong>仔細想想，比較表上線前的 30 天之後，山徑不只改了第一個畫面：模組 5 新做了兩頁、改寫了溪線 700 的商品頁，溪線 700 在手機上的問題也寫成工單交給工程師；模組 4 的社群貼文，也會帶來平常不會來的人。這些事，都可能讓「看商品頁到開始填」這一步的數字變。</p>
+<p>能做的有兩件，都是這門課的建議。第一件，照 6-2 依來源看：如果新來的人大多是社群帶來的，就把社群那一塊分開看；那一塊改版前的數字，也要叫出來記下。</p>
+<p>第二件，分頁看。5-4-1 說過，杉影 600 和稜峰 600 的商品頁那個月不動，只多了第一個畫面的改變。把漏斗第一步改成只看這兩頁，基線也照同樣設定叫出來記下；人更少，只看方向，不判斷成敗。</p>
+<p>這兩件看的，都還是同一個主要指標，只是把人切開來看，而不是多一個要判斷的數字。</p>
+<p>6-3-1 說過，改版後要拿三款的時間和捲動再比一次；這次照做，但只當參考，因為比較和按鈕搬到第一個畫面後，人不用再往下捲，捲動和停留時間怎麼變都說得通。</p>
+<p>把這些組起來，就是下面這一頁：</p>
+<table>
+<thead><tr><th>欄位</th><th>山徑：商品頁第一個畫面</th></tr></thead>
+<tbody>
+<tr><td>現況</td><td>看過商品頁的 1,620 人裡，1,512 人沒有開始填預約；手機開始填的比例 5.6%，電腦 8.9%</td></tr>
+<tr><td>要改什麼</td><td>三款商品頁第一個畫面：並排比較，正下方試握說明和預約按鈕（已上線）</td></tr>
+<tr><td>假設</td><td>6-5-1 的那一句</td></tr>
+<tr><td>主要指標</td><td>手機：看商品頁 → 開始填預約的比例（漏斗探索、封閉式、依裝置）；基線 5.6%</td></tr>
+<tr><td>護欄指標</td><td>開始填 → 完成預約（全部裝置）；基線 45.4%、49 人；完成率和人數一起看</td></tr>
+<tr><td>過程指標</td><td>有沒有看到比較表 <code>comparison_open</code>；新事件，改版前沒有數字，模組 7 設好後才有</td></tr>
+<tr><td>基線期間</td><td>比較表上線前的 30 天；數字已寫進本表</td></tr>
+<tr><td>怎樣算有效</td><td>改版後 30 天：手機到 8.9% 以上，而且完成人數不少於 49 人；有變好但沒到：同一段時間手機落後電腦變小，就補觀察期；沒變小，就回去看 Z</td></tr>
+<tr><td>觀察多久、誰看</td><td>量測負責人每週記；第 8 週第一次判讀，第 12 週決定保留、修正或停止</td></tr>
+<tr><td>什麼情況先停</td><td>預約事件漏記或重複：先修追蹤；開始變多、完成卻比 49 人少：先查表單</td></tr>
+<tr><td>這段時間還發生了什麼</td><td>模組 5 新做兩頁、改寫溪線 700、溪線 700 手機工單；模組 4 社群貼文。依來源分開看（來源的基線也記下）；杉影 600、稜峰 600 另外看方向</td></tr>
+<tr><td>結果</td><td>待改版後的數字</td></tr>
+</tbody>
+</table>
+<p>組錯的樣子，也來看一次：</p>
+<table>
+<thead><tr><th>組錯</th><th>例句</th><th>為什麼不行</th></tr></thead>
+<tbody>
+<tr><td>主要指標選得太遠</td><td>看完成預約的人數</td><td>中間隔著沒改的表單，變不變說不清是誰的功勞</td></tr>
+<tr><td>沒有護欄</td><td>只看開始填的比例</td><td>開始的人變多、完成的人變少，也會被當成成功</td></tr>
+<tr><td>事後才定門檻</td><td>「先看看再說」</td><td>數字出來後，怎麼樣都能說成有效</td></tr>
+<tr><td>門檻沒有理由</td><td>「手機到 15%」</td><td>沒到的時候，分不出是改錯了，還是門檻本來就寫得太高</td></tr>
+</tbody>
+</table>
+
+<p data-kind="眉標">換你們組</p>
+<h2>替示範帳戶的假設，寫一頁決策摘要</h2>
+<p>這一段，接的是 6-5-1 寫好的假設。Google 商品網路商店不是你們的網站，不會真的照你們的提案改，所以「結果」那一欄，就寫「提案，沒有改版後的數字」。其他欄位，就照山徑的順序寫。</p>
+<p>示範帳戶的人數，比山徑多很多：6-4-1 的漏斗，第一步就有上萬人。人多，就看得出比較小的差別，觀察的時間可以比山徑短；不過，還是以整週為單位，至少兩週。</p>
+<p>筆記照下面的格式寫：</p>
+<pre data-kind="複製">一頁決策摘要（示範帳戶，提案）
+現況：［流失點與數字］
+要改什麼（提案）：［X］
+假設：［6-5-1 的那一句］
+
+主要指標：［名稱］，［哪個漏斗、封閉式／開放式、依不依裝置］
+　基線：［數字］，［日期範圍］
+護欄指標：［名稱］，基線［比例］、［人數］（或「待叫出」）
+過程指標：［名稱］，［有沒有事件；沒有就寫要新設的事件］，基線［新事件，改版前沒有數字］
+
+怎樣算有效：第［　］週，主要指標到［　］以上（理由［……］），護欄那一步走完的人數不少於［　］
+有變好、沒到門檻時：［……］
+觀察多久、誰看：［幾週］，［誰］在第［　］週看
+什麼情況先停：［……］
+這段時間還可能發生什麼：［……］，怎麼分開看［……］
+結果：提案，沒有改版後的數字</pre>
+<p>照下面的順序做，一步一個動作：</p>
+<ol>
+<li>把上面的格式複製到你們組共用的文件。</li>
+<li>拿出 6-5-1 的「示範帳戶的假設」、6-4-1 的「示範帳戶的漏斗與流失點」和 6-4-2 的「示範帳戶的細分」筆記。</li>
+<li>從「示範帳戶的假設」抄上現況（流失點與數字）、要改什麼（X）和假設那一句。</li>
+<li>寫主要指標：就是假設裡的 Y，寫出名稱、在哪個漏斗看、封閉式還是開放式、有沒有依裝置。</li>
+<li>從筆記抄下主要指標的基線數字，和那份漏斗的日期範圍。</li>
+<li>寫護欄指標：想一下這個改變最可能拖累哪一步，通常是漏斗的下一步；寫出名稱和筆記上的基線，比例和人數都寫。</li>
+<li>如果改變只在某一種裝置，護欄也只看那一種裝置。</li>
+<li>如果筆記上沒有那一步的數字，就在護欄寫「待叫出」，並寫明要用哪一個漏斗、哪幾步算。</li>
+<li>寫過程指標：改的那個東西，怎麼知道有人看到或用到。</li>
+<li>如果示範帳戶沒有記這件事的事件，就寫「需要新設一個事件」和它要在什麼時候觸發；基線寫「新事件，改版前沒有數字」。</li>
+<li>寫觀察多久：幾週，以整週為單位。</li>
+<li>寫第幾週判斷有沒有效：觀察期滿的那一週。</li>
+<li>寫主要指標的門檻：如果你們的 Z 說，裝置之間的差距就是 X 要拿掉的那個原因，就拿另一種裝置原本的數字當門檻；如果不是，就寫一個比基線高的數字，並寫你們為什麼覺得這樣就夠。</li>
+<li>寫護欄的線：護欄那一步走完的人數，不少於基線的人數。</li>
+<li>寫有變好、卻沒到門檻時怎麼辦，例如補幾週再看。</li>
+<li>寫什麼情況先停：哪個事件漏記就不算；護欄那一步走完的人數比基線少，就停下來看。</li>
+<li>寫這段時間還可能發生什麼，例如年底節慶、促銷。</li>
+<li>如果知道是哪幾天（例如促銷那幾天），就寫「那幾天分開看」；如果分不開，就寫「這段時間的數字可能被拉高」。</li>
+<li>寫誰看：不知道商店裡是誰，就寫「商店的負責人」，並寫第幾週看。</li>
+<li>檢查一：主要指標是不是只有一個；如果有兩個，留下最接近改變那一步的，另一個移到護欄，或不寫進摘要。</li>
+<li>檢查二：三種指標是不是都寫了基線、「待叫出」或「新事件，改版前沒有數字」；如果沒有，回到第 5、6、8、10 步。</li>
+<li>檢查三：怎樣算有效是不是寫了數字、理由和第幾週；如果寫的是「看情況」，回到第 12、13 步。</li>
+</ol>
+<p>這一頁，判斷的是一個改變有沒有效。接下來的模組 6 作業，範圍比這裡大：換成你們自己的產品，選出判斷整份行銷企劃有沒有效的三個數字；而這一篇主要、護欄、基線的想法，到時候可以拿來用。</p>
+
+<p data-kind="眉標">寫完之後，讓 AI 陪練</p>
+<h2>請 AI 當第一週就想宣布成功的老闆</h2>
+<p>先自己寫完，再交給 AI。這一次，請 AI 扮成一位很心急的老闆：改版第一週，數字一變好，就想對外說成功了。你們要說得出，為什麼還不能說，以及到時候要看什麼。它不替你們寫摘要。</p>
+<pre data-kind="複製">我們在練習替一個網站改變寫「一頁決策摘要」：主要指標、護欄指標、過程指標、基線、怎樣算有效、觀察多久、什麼情況先停、這段時間還發生了什麼。下面是我們用 Google 商品網路商店示範帳戶寫的摘要（提案）。請你扮成一位很心急的老闆，改版第一週看到主要指標變好，就想宣布成功。不要替我們改摘要，也不要給我們答案。
+
+請照順序做：
+1. 說「第一週就變好了，可以宣布成功了吧」，問我們：為什麼還不能說？
+2. 看我們的護欄指標，問我們：如果主要指標變好、護欄變差，你們會怎麼判斷？
+3. 看我們的「這段時間還可能發生什麼」，問我們：如果數字變好是因為這些事，你們怎麼分得出來？
+4. 看我們的基線，問我們：改版前和改版後，是不是用同一種算法？
+
+最後，照我們寫的內容，指出摘要裡最可能讓人事後改口的一個欄位；沒有就說沒有。我們沒寫到的，請說「這一點你們沒寫」。
+
+【我們的一頁決策摘要】（貼上）</pre>
+<p>拿到回覆之後，小組一起看一件事：老闆問「為什麼還不能說成功」，你們能不能用摘要裡的一個欄位回答？答不出來的，那個欄位就是要補的地方；要不要改，由你們決定。</p>
+
+<section data-kind="讀完之後">
+<p><strong>讀完之後，用自己的話試著回答：</strong></p>
+<p>第一，走路上班的例子裡，體重、膝蓋、一週走幾天，各是哪一種指標？第二，為什麼主要指標只選一個？第三，基線為什麼要用同一種算法，又為什麼要現在就寫下來？第四，MSN Real Estate 的例子裡，為什麼前後比算出來的，比同週比大很多？第五，山徑為什麼不拿完成預約的人數當主要指標？門檻 8.9% 是怎麼來的？手機沒到 8.9%，為什麼不一定是 Z 猜錯？第六，山徑的摘要裡，「這段時間還發生了什麼」寫了哪些事？為什麼要寫？</p>
+<p>答不出來的那一題，回到對應的段落再讀一次就好。6-5 到這裡結束；接下來是模組 6 的作業，換成你們自己的產品，選出判斷行銷有沒有效的數字。</p>
+</section>
+<p data-kind="註">山徑咖啡，以及文中山徑的改版、漏斗人數與比例、指標、90 天計畫、量測負責人、門檻，都是課程模擬資料，不是真實品牌的成效；門檻是山徑團隊的設定。走路上班的經驗是舉例。Kohavi 等人的書與論文、Evan Miller 的文章、Google 的說明、Google 商品網路商店示範帳戶是真實資料；英文的中文是講義的翻譯，「主要指標」「過程指標」是這門課的叫法。</p>
+<p data-kind="註">參考來源：Ron Kohavi、Diane Tang、Ya Xu《Trustworthy Online Controlled Experiments》（劍橋大學出版社，2020）第 1 章；Ron Kohavi 等人〈Online Experimentation at Microsoft〉（2009 年報告長版，5.2 節，MSN Real Estate 的例子）；Ron Kohavi 等人〈Controlled experiments on the web: survey and practical guide〉（2009）；Evan Miller〈How Not To Run an A/B Test〉（2010）；Google Analytics 說明中心〈資料保留〉〈[Sunset September 2023] Google Optimize〉。</p>
+
+</main>
+<nav class="nav-footer" aria-label="上一篇與下一篇" hidden></nav>
+
+<footer class="footer">
+  <span class="footer-logo">弄一下工作室</span>
+  <div class="footer-div"></div>
+  <span class="footer-note">數位行銷人才培訓</span>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var main=document.getElementById('main');
+
+  // 簡報感版面：英雄區、章節區塊、路線圖、淡入、註腳
+  (function buildHero(){
+    var pos=main.querySelector('p[data-kind="位置"]');
+    var h1=main.querySelector('h1');
+    if(!pos||!h1)return;
+    var hero=document.createElement('div');hero.className='hero-zone';
+    var items=[pos,h1];
+    var sib=h1.nextElementSibling;
+    while(sib&&!(sib.tagName==='P'&&sib.dataset.kind==='眉標')){items.push(sib);sib=sib.nextElementSibling}
+    pos.parentNode.insertBefore(hero,pos);
+    items.forEach(function(el){if(el.tagName==='P'&&!el.dataset.kind&&el!==pos)el.classList.add('lead');hero.appendChild(el)});
+  })();
+  (function buildSections(){
+    var eyebrows=main.querySelectorAll('p[data-kind="眉標"]');
+    eyebrows.forEach(function(eb){
+      var block=document.createElement('div');block.className='section-block';
+      var items=[eb];var sib=eb.nextElementSibling;
+      while(sib){
+        if(sib.tagName==='P'&&sib.dataset.kind==='眉標')break;
+        if(sib.tagName==='SECTION'&&sib.dataset.kind==='讀完之後')break;
+        if(sib.tagName==='P'&&sib.dataset.kind==='註')break;
+        items.push(sib);sib=sib.nextElementSibling;
+      }
+      eb.parentNode.insertBefore(block,eb);
+      items.forEach(function(el,i){
+        if(i>1&&el.tagName==='P'&&!el.dataset.kind){var prev=items[i-1];if(prev&&prev.tagName==='H2')el.classList.add('section-lead')}
+        block.appendChild(el);
+      });
+    });
+  })();
+  (function upgradeTable(){
+    var blocks=main.querySelectorAll('.section-block');
+    if(!blocks.length)return;
+    var last=blocks[blocks.length-1];
+    var t=last.querySelector('table');
+    if(t)t.classList.add('roadmap-table');
+  })();
+  (function animateSections(){
+    var blocks=main.querySelectorAll('.section-block');
+    if(!blocks.length)return;
+    if(!('IntersectionObserver' in window)){blocks.forEach(function(b){b.classList.add('visible')});return}
+    var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:0.05,rootMargin:'0px 0px -60px 0px'});
+    blocks.forEach(function(b){obs.observe(b)});
+  })();
+  (function buildFootnotes(){
+    var sec=main.querySelector('section[data-kind="讀完之後"]');
+    if(!sec)return;
+    var notes=[];var sib=sec.nextElementSibling;
+    while(sib&&sib.tagName==='P'&&sib.dataset.kind==='註'){notes.push(sib);sib=sib.nextElementSibling}
+    if(!notes.length)return;
+    var zone=document.createElement('div');zone.className='footnotes-zone';
+    notes[0].parentNode.insertBefore(zone,notes[0]);
+    notes.forEach(function(n){zone.appendChild(n)});
+  })();
+
+  // 導覽：依上線檔名查表。查不到（例如工作區預覽的中文檔名）就不顯示。
+  var NAV_ORDER=[
+    {file:'module3.html',label:'模組 3 市場洞察與策略定位'},
+    {file:'m3-1-1.html',label:'3-1 環境分析（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-1-2.html',label:'3-1 環境分析（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-1-3.html',label:'3-1 環境分析（三）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-1.html',label:'3-2 受眾研究（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-2.html',label:'3-2 受眾研究（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-3.html',label:'3-2 受眾研究（三）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-3-1.html',label:'3-3 消費者旅程（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-3-2.html',label:'3-3 消費者旅程（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-1.html',label:'3-4 品牌定位（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-2.html',label:'3-4 品牌定位（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-3.html',label:'3-4 品牌定位（三）模組作業',module:'module3.html',back:'返回模組 3'},
+    {file:'module4.html',label:'模組 4 社群行銷'},
+    {file:'m4-1-1.html',label:'4-1 注意力（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-1-2.html',label:'4-1 注意力（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-1-3.html',label:'4-1 注意力（三）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-2-1.html',label:'4-2 平台策略（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-2-2.html',label:'4-2 平台策略（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-3-1.html',label:'4-3 短影音腳本（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-3-2.html',label:'4-3 短影音腳本（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-4-1.html',label:'4-4 社群經營（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-4-2.html',label:'4-4 社群經營（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-5-1.html',label:'4-5 KOL／KOC（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-5-2.html',label:'4-5 KOL／KOC（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-homework.html',label:'模組 4 作業',module:'module4.html',back:'返回模組 4'},
+    {file:'module5.html',label:'模組 5 SEO'},
+    {file:'m5-1-1.html',label:'5-1 搜尋生態（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-1-2.html',label:'5-1 搜尋生態（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-2-1.html',label:'5-2 搜尋意圖（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-2-2.html',label:'5-2 搜尋意圖（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-3-1.html',label:'5-3 關鍵字研究（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-3-2.html',label:'5-3 關鍵字研究（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-4-1.html',label:'5-4 內容 SEO（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-4-2.html',label:'5-4 內容 SEO（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-5-1.html',label:'5-5 技術 SEO（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-5-2.html',label:'5-5 技術 SEO（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-6-1.html',label:'5-6 站外信任（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-6-2.html',label:'5-6 站外信任（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-homework.html',label:'模組 5 作業',module:'module5.html',back:'返回模組 5'},
+    {file:'module6.html',label:'模組 6 GA4 數據分析'},
+    {file:'m6-1-1.html',label:'6-1 GA4 怎麼組成（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-1-2.html',label:'6-1 GA4 怎麼組成（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-2-1.html',label:'6-2 流量從哪裡來（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-2-2.html',label:'6-2 流量從哪裡來（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-3-1.html',label:'6-3 誰來了、做了什麼（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-3-2.html',label:'6-3 誰來了、做了什麼（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-4-1.html',label:'6-4 探索報表（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-4-2.html',label:'6-4 探索報表（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-5-1.html',label:'6-5 從數據到決策（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-5-2.html',label:'6-5 從數據到決策（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-homework.html',label:'模組 6 作業',module:'module6.html',back:'返回模組 6'},
+    {file:'module7.html',label:'模組 7 GTM 數據追蹤工程'}
+  ];
+  function arrow(ch){var s=document.createElement('span');s.setAttribute('aria-hidden','true');s.textContent=ch;return s}
+  function buildNav(){
+    var name='';
+    try{name=decodeURIComponent(location.pathname.split('/').pop()||'')}catch(e){return}
+    if(name&&!/\.html?$/.test(name))name+='.html';
+    var idx=-1;
+    for(var i=0;i<NAV_ORDER.length;i++){if(NAV_ORDER[i].file===name&&NAV_ORDER[i].module){idx=i;break}}
+    if(idx<0)return;
+    var cur=NAV_ORDER[idx],prev=NAV_ORDER[idx-1],next=NAV_ORDER[idx+1];
+    var bar=document.querySelector('.back-bar');
+    if(bar){
+      var b=document.createElement('a');b.href=cur.module;b.className='back-link';
+      b.appendChild(arrow('←'));b.appendChild(document.createTextNode(' '+cur.back));
+      bar.appendChild(b);bar.hidden=false;
+    }
+    var nav=document.querySelector('.nav-footer');
+    if(nav&&(prev||next)){
+      if(prev){
+        var a=document.createElement('a');a.href=prev.file;a.className='nav-btn nav-prev';
+        a.setAttribute('aria-label','上一單元：'+prev.label);a.setAttribute('data-nav-role','prev');
+        a.appendChild(arrow('←'));a.appendChild(document.createTextNode(' '+prev.label));nav.appendChild(a);
+      }
+      if(next){
+        var n=document.createElement('a');n.href=next.file;n.className='nav-btn primary nav-next';
+        n.setAttribute('aria-label','下一單元：'+next.label);n.setAttribute('data-nav-role','next');
+        n.appendChild(document.createTextNode(next.label+' '));n.appendChild(arrow('→'));nav.appendChild(n);
+      }
+      nav.hidden=false;
+    }
+  }
+  try{buildNav()}catch(e){}
+
+  // 閱讀進度
+  var strip=document.querySelector('.progress-strip'),prog=document.getElementById('prog');
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    var pct=max>0?Math.min(100,Math.max(0,h.scrollTop/max*100)):0;
+    prog.style.width=pct+'%';strip.setAttribute('aria-valuenow',String(Math.round(pct)));
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  // 表格：包一層可橫向捲動的外層，窄螢幕只在表格內捲動（路線圖卡片除外）
+  main.querySelectorAll('table:not(.roadmap-table)').forEach(function(t){
+    if(t.parentNode.classList&&t.parentNode.classList.contains('table-scroll'))return;
+    var w=document.createElement('div');
+    w.className='table-scroll';w.setAttribute('role','region');w.setAttribute('tabindex','0');
+    w.setAttribute('aria-label','資料表，可水平捲動');
+    t.parentNode.insertBefore(w,t);w.appendChild(t);
+  });
+
+  // 長條：依 data-value 畫相對長度。數字只從定稿讀，模板不寫任何數字。
+  main.querySelectorAll('figure[data-kind="長條"]').forEach(function(fig){
+    var items=[].slice.call(fig.querySelectorAll('li[data-value]'));
+    var max=Math.max.apply(null,items.map(function(li){return +li.dataset.value||0}));
+    if(!(max>0))return;
+    items.forEach(function(li){var v=+li.dataset.value||0;li.style.setProperty('--w',Math.max(v/max*100,1.5)+'%')});
+  });
+
+  // 複製框：按鈕加在框的上方，複製框內原文（不動正文）
+  var LABEL='複製',DONE='已複製',FAIL='複製失敗';
+  function fallbackCopy(text){
+    var f=document.createElement('textarea');
+    f.value=text;f.setAttribute('readonly','');f.style.position='fixed';f.style.left='-9999px';f.style.top='0';
+    document.body.appendChild(f);f.select();f.setSelectionRange(0,f.value.length);
+    var ok=document.execCommand('copy');f.remove();
+    if(!ok)throw new Error('copy failed');
+  }
+  function copyText(text){
+    if(navigator.clipboard&&window.isSecureContext){
+      return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text)});
+    }
+    return new Promise(function(resolve){fallbackCopy(text);resolve()});
+  }
+  function setState(btn,status,state){
+    clearTimeout(btn._t);
+    btn.textContent=state==='copied'?DONE:FAIL;
+    btn.classList.toggle('is-copied',state==='copied');
+    btn.classList.toggle('is-error',state==='error');
+    status.textContent=state==='copied'?'已複製到剪貼簿':'複製失敗，請手動選取文字';
+    btn._t=setTimeout(function(){btn.textContent=LABEL;btn.classList.remove('is-copied','is-error');status.textContent=''},1800);
+  }
+  main.querySelectorAll('pre[data-kind="複製"]').forEach(function(pre,i){
+    var bar=document.createElement('div');bar.className='copy-toolbar';
+    var btn=document.createElement('button');btn.type='button';btn.className='copy-button';btn.textContent=LABEL;
+    btn.setAttribute('aria-label','複製這段文字');
+    var status=document.createElement('span');status.className='copy-status';status.id='copy-status-'+i;
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    btn.setAttribute('aria-describedby',status.id);
+    btn.addEventListener('click',function(){
+      var text=pre.textContent.replace(/\r\n?/g,'\n').replace(/^\n+|\s+$/g,'');
+      if(!text){setState(btn,status,'error');return}
+      copyText(text).then(function(){setState(btn,status,'copied')},function(){setState(btn,status,'error')});
+    });
+    bar.appendChild(btn);bar.appendChild(status);
+    pre.parentNode.insertBefore(bar,pre);
+  });
+  // 單行複製字：點一下複製
+  main.querySelectorAll('code[data-kind="複製"]').forEach(function(c){
+    c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('title','點一下複製');
+    function go(){copyText(c.textContent).then(function(){c.setAttribute('title','已複製')},function(){c.setAttribute('title','複製失敗')})}
+    c.addEventListener('click',go);
+    c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+})();
+</script>
+</body>
+</html>

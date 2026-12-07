@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自己放出去的連結，怎麼讓 GA4 認得它從哪裡來？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 數位行銷 70h 共學講義模板。外觀沿用線上講義（m3-1-environment.html、assets/lesson-rewrite.css、assets/prompt-copy.css）的冷色版面；
+   定稿沒有 class，正文一律用元素與 data-kind 選擇器。 */
+:root{
+  --c-bg:#f7fafc;--c-surface:#e4ecf3;--c-card:#ffffff;--c-border:#d2dce6;--c-border-soft:#e8eef4;
+  --c-text:#2b3d4c;--c-muted:#586c80;--c-faint:#5d7083;--c-a2:#147685;--c-a2-dark:#0f5f6c;--c-a2-light:rgba(20,118,133,.08);--c-visited:#2d5669;
+  --radius:4px;--content-w:780px;
+  /* 定稿示意圖（SVG）用的變數名稱，對到本課色票，示意圖本身不改 */
+  --text:var(--c-text);--muted:var(--c-muted);--accent:var(--c-a2);--line:var(--c-border);--soft:var(--c-surface);--card:var(--c-card);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Noto Sans TC',-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--c-bg);color:var(--c-text);line-height:1.8;word-break:break-word;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+[id]{scroll-margin-top:72px}
+
+/* 頂部列、閱讀進度、頁尾（線上 .topbar / .progress-strip / .footer） */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:var(--c-text);color:#fff;padding:10px 16px;border-radius:0 0 6px 0;font-size:.85rem;text-decoration:none}
+.skip-link:focus{left:0}
+.topbar{position:sticky;top:0;z-index:50;height:56px;background:rgba(247,250,252,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--c-border);display:flex;align-items:center;padding:0 48px;gap:16px}
+.logo{font-family:'Noto Serif TC',serif;font-weight:700;font-size:1.05rem;color:var(--c-text);letter-spacing:.05em;text-decoration:none}
+.topbar-divider{width:1px;height:18px;background:var(--c-border)}
+.topbar-sub{font-size:.8rem;color:var(--c-muted)}
+.progress-strip{height:3px;background:transparent;position:sticky;top:56px;z-index:49}
+.progress-fill{height:100%;background:var(--c-a2);width:0%;transition:width .1s;opacity:.6}
+.footer{border-top:1px solid var(--c-border);padding:24px 48px;display:flex;align-items:center;gap:16px}
+.footer-logo{font-family:'Noto Serif TC',serif;font-size:.9rem;font-weight:700;color:var(--c-muted)}
+.footer-div{width:1px;height:14px;background:var(--c-border)}
+.footer-note{font-size:.75rem;color:var(--c-muted)}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c-text);outline-offset:2px;border-radius:4px}
+
+/* 導覽：返回模組頁、上一篇／下一篇（線上舊頁 .back-link / .nav-footer / .nav-btn）。
+   連結由下方腳本依檔名查表產生；查不到就整塊不顯示。 */
+.back-bar{max-width:var(--content-w);margin:0 auto;padding:72px 48px 0}
+.back-bar[hidden],.nav-footer[hidden]{display:none}
+.back-bar:not([hidden])+main{padding-top:0}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--c-muted);text-decoration:none;margin-bottom:32px}
+.back-link:hover{color:var(--c-a2)}
+.nav-footer{max-width:var(--content-w);margin:0 auto;padding:0 48px 64px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.nav-btn{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--c-a2);text-decoration:none;padding:10px 20px;border:1px solid rgba(20,118,133,.3);border-radius:var(--radius);transition:background .2s}
+.nav-btn:hover{background:rgba(20,118,133,.07)}
+.nav-btn.primary{background:var(--c-a2);color:#fff;border-color:var(--c-a2)}
+.nav-btn.primary:hover{background:#0f5f6c}
+
+/* 正文欄（線上 .lesson-hero ＋ .lesson-body） */
+main{display:block;max-width:100%;margin:0 auto;padding:0}
+main p{font-size:.92rem;line-height:1.85;margin:0 0 16px}
+main p[data-kind="位置"]{font-size:.73rem;color:var(--c-muted);letter-spacing:.08em;font-weight:500;line-height:1.7;margin:0 0 20px}
+main h1{font-family:'Noto Serif TC',serif;font-size:2rem;font-weight:700;line-height:1.3;letter-spacing:-.005em;color:var(--c-text);margin:0 0 36px}
+main p[data-kind="眉標"]{font-family:'Noto Serif TC',serif;font-size:.8rem;color:var(--c-a2);letter-spacing:.1em;font-weight:500;line-height:1.6;margin:64px 0 10px}
+main h2{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;line-height:1.4;color:var(--c-text);margin:64px 0 18px}
+main p[data-kind="眉標"]+h2{margin-top:0}
+main h3{font-family:'Noto Serif TC',serif;font-size:1.05rem;font-weight:700;line-height:1.5;color:var(--c-text);margin:28px 0 10px}
+main strong{font-weight:700;color:var(--c-text);text-decoration:underline;text-decoration-color:rgba(20,118,133,.18);text-decoration-thickness:.4em;text-underline-offset:-.22em;text-decoration-skip-ink:none;padding:0 1px}
+main h1,main h2{text-wrap:balance}
+main em{font-style:normal;font-weight:500;color:var(--c-a2)}
+main ul,main ol{margin:0 0 16px 1.4em;padding:0;line-height:1.9}
+main li{font-size:.92rem;margin:0 0 6px}
+main li>p{margin-bottom:6px}
+main a{color:var(--c-a2);font-weight:600;text-decoration-color:rgba(20,118,133,.45);text-decoration-thickness:1px;text-underline-offset:.18em}
+main a:visited{color:var(--c-visited);text-decoration-color:rgba(45,86,105,.45)}
+main a:hover{color:var(--c-a2-dark);text-decoration-color:currentColor}
+main code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;background:var(--c-surface);border:1px solid var(--c-border-soft);border-radius:2px;padding:1px 5px}
+
+/* 註：資料限制、參考來源（線上 .rw-source） */
+/* 範例（定稿格式：灰底；模組 4 起用到） */
+main p[data-kind="範例"]{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:14px 18px;margin:0 0 14px;font-size:.92rem;line-height:1.85}
+main p[data-kind="註"]{font-size:.8rem;color:var(--c-muted);line-height:1.75;margin:0 0 8px}
+main section[data-kind="讀完之後"]~p[data-kind="註"]{margin-top:0}
+main section[data-kind="讀完之後"]+p[data-kind="註"]{margin-top:40px}
+
+/* 引用原話（線上 .callout.key） */
+main blockquote{margin:20px 0;padding:18px 22px;background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-a2);border-radius:var(--radius)}
+main blockquote p{margin:0 0 8px}
+main blockquote>:last-child{margin-bottom:0}
+main cite{display:block;font-style:normal;font-size:.8rem;color:var(--c-muted);line-height:1.7;margin-top:8px}
+
+/* 表格（線上 .table-scroll ＋ .rw-table）；捲動外層由下方腳本執行時加上 */
+main .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:20px 0 24px}
+main .table-scroll>table{margin:0;min-width:100%}
+main table{width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.7;background:var(--c-card);margin:20px 0 24px}
+main th,main td{border:1px solid var(--c-border);padding:8px 12px;text-align:left;vertical-align:top}
+main th{background:var(--c-surface);font-weight:700}
+main table:not(.roadmap-table) th,main table:not(.roadmap-table) td{word-break:normal;overflow-wrap:normal}
+main table:not(.roadmap-table) th:first-child,main table:not(.roadmap-table) td:first-child{min-width:6.5em}
+
+/* 複製框（線上 .rw-prompt ＋ prompt-copy.css）；按鈕由下方腳本執行時加在框的上方 */
+main pre[data-kind="複製"]{background:var(--c-card);border:1px solid var(--c-border);border-left:3px solid var(--c-a2);border-radius:var(--radius);padding:14px 18px;margin:0 0 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:.9rem;line-height:1.85;color:var(--c-text)}
+main code[data-kind="複製"]{cursor:pointer}
+.copy-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:12px 0 8px}
+.copy-button{min-height:40px;padding:8px 13px;border:1px solid rgba(20,118,133,.36);border-radius:4px;background:var(--c-card);color:var(--c-a2);font:600 .78rem/1.2 'Noto Sans TC',sans-serif;letter-spacing:.02em;cursor:pointer;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.copy-button:hover{background:rgba(20,118,133,.08);border-color:var(--c-a2)}
+.copy-button.is-copied{background:var(--c-a2);border-color:var(--c-a2);color:var(--c-card)}
+.copy-button.is-error{border-color:#9a463d;color:#9a463d}
+.copy-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* 先想再看的解答（線上 .rw-reference） */
+main details{margin:20px 0;border:1px dashed var(--c-border);border-radius:var(--radius);background:var(--c-surface);padding:.8rem 1rem}
+main summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--c-a2)}
+main details[open]>summary{margin-bottom:.6rem}
+main details>:last-child{margin-bottom:0}
+
+/* 讀完之後：結尾自我檢查卡（線上 .rw-assign）— 全寬區塊 */
+main section[data-kind="讀完之後"]{max-width:100%;margin:0;padding:64px 48px 56px;background:var(--c-surface);border:none;border-top:3px solid var(--c-a2);border-radius:0}
+main section[data-kind="讀完之後"] > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main section[data-kind="讀完之後"]>:last-child{margin-bottom:0}
+main section[data-kind="讀完之後"] > p:first-child{font-family:'Noto Serif TC',serif;font-size:1.2rem;font-weight:700;margin-bottom:28px;text-align:center}
+main section[data-kind="讀完之後"] > p:first-child strong{font-size:inherit;background:none;text-decoration:none;padding:0}
+main section[data-kind="讀完之後"] > p:not(:first-child):not([data-kind]){background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;font-size:.92rem;line-height:1.85}
+main section[data-kind="讀完之後"] p[data-kind="註"]{margin-top:20px;padding-top:16px;border-top:1px dashed var(--c-border);background:transparent;border-left:none;border-right:none;border-bottom:none;border-radius:0}
+
+/* 圖、示意圖、長條 */
+main figure{margin:28px 0}
+main img{display:block;max-width:100%;height:auto;border:1px solid var(--c-border);border-radius:var(--radius)}
+main figcaption{font-size:.8rem;color:var(--c-muted);line-height:1.75;margin-top:10px}
+main figure[data-kind="示意"]{max-width:100%;overflow-x:auto;--line:#a9b8c6}
+/* 示意圖裡用 --line 的只有「訪談沒提到」那條點線；本課 --c-border 在淺底上幾乎看不到，只在示意圖內加深 */
+main figure[data-kind="示意"] svg{max-width:100%;height:auto}
+main figure[data-kind="長條"]{background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--radius);padding:18px 20px}
+main figure[data-kind="長條"] ol{list-style:none;margin:0;padding:0}
+main figure[data-kind="長條"] li{margin:10px 0;font-size:.88rem}
+main figure[data-kind="長條"] li::before{content:"";display:block;height:20px;background:var(--c-a2);border-radius:2px;width:var(--w,0);margin-bottom:4px}
+
+/* 英雄區 — 大面積留白 + 大標題 */
+main .hero-zone{max-width:100%;margin:0;padding:100px 48px 80px;background:var(--c-surface);border-bottom:3px solid var(--c-a2);text-align:center}
+main .hero-zone > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main .hero-zone p[data-kind="位置"]{margin-bottom:28px;letter-spacing:.12em}
+main .hero-zone h1{font-size:2.1rem;line-height:1.4;margin-bottom:28px;letter-spacing:-.01em}
+main .hero-zone .lead{font-size:1rem;line-height:1.9;color:var(--c-text);text-align:left;margin-bottom:16px}
+main .hero-zone > :last-child{margin-bottom:0}
+
+/* 章節區塊 — 交替白底/灰底 + 寬間距 */
+main .section-block{max-width:100%;padding:80px 48px 64px;position:relative}
+/* 區塊本身留左右邊距；裡面每個元素一律置中在正文欄，元素自己的 padding、margin 上下不受影響（2026-11-23 修跑位：眉標、複製框、範例、示意圖曾因自身規則權重較高而跳出正文欄） */
+main .section-block > *{max-width:calc(var(--content-w) - 96px)!important;margin-left:auto!important;margin-right:auto!important}
+main .section-block:nth-child(odd of .section-block){background:var(--c-card)}
+main .section-block:nth-child(even of .section-block){background:var(--c-surface)}
+main .section-block::before{content:"";display:block;width:48px;height:3px;background:var(--c-a2);margin:0 auto 40px;max-width:var(--content-w);padding:0}
+main .section-block p[data-kind="眉標"]{margin-top:0;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--c-a2);font-weight:600}
+main .section-block h2{margin-top:10px;margin-bottom:28px;font-size:1.85rem;line-height:1.3}
+main .section-block > p.section-lead{font-size:1rem;line-height:2.1;color:var(--c-text);margin-bottom:24px}
+
+/* 路線圖卡片 */
+main .roadmap-table{border:none;background:transparent;border-collapse:separate;border-spacing:0;width:100%}
+main .roadmap-table thead{display:none}
+main .roadmap-table tr{display:flex;flex-direction:column;background:var(--c-card);border:1px solid var(--c-border);border-left:4px solid var(--c-a2);border-radius:var(--radius);padding:20px 24px;margin-bottom:12px;position:relative}
+main .section-block:nth-child(even of .section-block) .roadmap-table tr{background:var(--c-bg)}
+main .roadmap-table td{border:none;padding:0;display:block}
+main .roadmap-table td:first-child{font-family:'Noto Serif TC',serif;font-weight:700;font-size:.85rem;color:var(--c-a2);letter-spacing:.06em;margin-bottom:8px}
+main .roadmap-table td:last-child{font-size:.92rem;line-height:1.8}
+main .roadmap-table tr:not(:last-child)::after{content:"";position:absolute;left:22px;bottom:-14px;width:2px;height:14px;background:var(--c-a2);opacity:.4}
+
+/* 章節淡入 */
+main .section-block{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+main .section-block.visible{opacity:1;transform:translateY(0)}
+
+/* 註腳區 */
+main .footnotes-zone{max-width:var(--content-w);margin:0 auto;padding:32px 48px 48px}
+main .footnotes-zone p[data-kind="註"]{margin-top:0}
+
+@media(max-width:1024px){
+  .topbar{padding:0 32px}
+  .back-bar,.nav-footer{padding-left:32px;padding-right:32px}
+  main .hero-zone,
+  main .section-block,
+  main section[data-kind="讀完之後"],
+  main .footnotes-zone{padding-left:32px;padding-right:32px}
+}
+@media(max-width:600px){
+  .topbar{padding:0 16px}.topbar-sub,.topbar-divider{display:none}
+  .back-bar{padding:40px 20px 0}
+  .nav-footer{flex-direction:column;padding:0 20px 48px}
+  .nav-btn{width:100%;justify-content:center}
+  main .hero-zone{padding:60px 20px 48px}
+  main .hero-zone h1{font-size:1.55rem}
+  main .section-block{padding:48px 20px 40px}
+  main .section-block h2{font-size:1.4rem}
+  main .section-block::before{margin-bottom:24px}
+  main section[data-kind="讀完之後"]{padding:40px 20px 36px}
+  main .footnotes-zone{padding:24px 20px 36px}
+  main th,main td{padding:8px 10px}
+  main table:has(tr>:nth-child(4)){min-width:32em}
+  .copy-button{min-height:44px;padding:9px 14px}
+  .footer{padding:20px}
+  main .roadmap-table tr::after{left:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{.topbar,.progress-strip,.copy-toolbar,.skip-link,.back-bar,.nav-footer{display:none}body{background:#fff}main .hero-zone,main .section-block{background:transparent!important}main .section-block{opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<style id="_gs">
+#_gate{position:fixed;inset:0;z-index:9999;background:#f5f3ee;display:flex;align-items:center;justify-content:center;font-family:'Noto Sans TC',sans-serif}
+#_gate-box{width:100%;max-width:340px;padding:48px 36px;background:#fff;border:1px solid #d8d4cb;border-radius:6px;text-align:center}
+#_gate-title{font-family:'Noto Serif TC',serif;font-size:1.45rem;font-weight:700;color:#2c2b28;margin-bottom:8px}
+#_gate-sub{font-size:.8rem;color:#8c8880;margin-bottom:28px;line-height:1.7}
+#_gate-input{width:100%;padding:10px 14px;border:1px solid #d8d4cb;border-radius:6px;font-size:.95rem;font-family:inherit;background:#f5f3ee;color:#2c2b28;outline:none;text-align:center;letter-spacing:.15em;box-sizing:border-box}
+#_gate-input:focus{border-color:#6b7fa3;background:#fff}
+#_gate-btn{margin-top:12px;width:100%;padding:11px;background:#6b7fa3;color:#fff;border:none;border-radius:6px;font-size:.85rem;font-family:inherit;cursor:pointer;transition:background .2s}
+#_gate-btn:hover{background:#5c6f91}
+#_gate-err{font-size:.75rem;color:#b5703a;margin-top:10px;min-height:16px}
+</style>
+<div id="_gate">
+  <div id="_gate-box">
+    <div id="_gate-title">弄一下工作室</div>
+    <div id="_gate-sub">課程專屬講義<br>請輸入課程密碼</div>
+    <input id="_gate-input" type="password" placeholder="••••••••" autocomplete="off">
+    <button id="_gate-btn" onclick="_gc()">進入課程</button>
+    <div id="_gate-err"></div>
+  </div>
+</div>
+<script>
+(function(){const K='digimkt_auth',H='6d9278e29c0d1ab888cfabe6a73a06f54c124fb0a4bb3dfccd7720d3e80d9eb7';if(localStorage.getItem(K)==='1')sessionStorage.setItem(K,'1');if(sessionStorage.getItem(K)==='1'){var g=document.getElementById('_gate');if(g)g.style.display='none';return}async function _gc(){var v=document.getElementById('_gate-input').value,buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)),hex=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hex===H){sessionStorage.setItem(K,'1');document.getElementById('_gate').style.display='none'}else{document.getElementById('_gate-err').textContent='密碼錯誤，請再試一次'}}window._gc=_gc;document.getElementById('_gate-input').addEventListener('keydown',function(e){if(e.key==='Enter')_gc()})})()</script>
+
+<a href="#main" class="skip-link">跳至主要內容</a>
+<header class="topbar">
+  <a href="https://skypai0326.github.io/courses/" class="logo">弄一下工作室</a>
+  <div class="topbar-divider"></div>
+  <span class="topbar-sub">數位行銷人才培訓</span>
+</header>
+<div class="progress-strip" role="progressbar" aria-label="閱讀進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="prog"></div></div>
+
+<div class="back-bar" hidden></div>
+<main id="main" data-正文>
+<p data-kind="位置">數位行銷人才培訓｜模組 6 GA4 數據分析與決策｜6-2 流量從哪裡來（二）</p>
+<h1>自己放出去的連結，怎麼讓 GA4 認得它從哪裡來？</h1>
+<p>上一篇看到，GA4 其實不知道人真正是怎麼來的，它只看每一趟帶著的小紙條，照規則放進格子：紙條上什麼都沒寫，就是 Direct；寫了規則認不得的字，就是 Unassigned。在山徑的報表裡，Direct 有 900 趟，比社群還多；社群帶來的人，很可能被低估了。</p>
+<p>別人私下傳的連結，你管不到；可是你自己放出去的連結，那張紙條，可以由你來寫。上一篇說過：網站可以在連結網址後面，加上一小段說明，叫做標籤。這一篇，就來教怎麼寫這段標籤。<strong>讀完這一篇，你會學會：替自己放出去的連結組出一組標籤，知道三個一定要填的值各放什麼、怎麼寫才會被 GA4 放進對的格子、命名怎麼保持一致；也知道哪些地方的連結標得到、哪些不用標。</strong>到了最後，你們組會替自己的產品，寫一張標籤的命名表。你現在讀的是 6-2 的第二篇，有練習，大約 40 分鐘。</p>
+
+<p data-kind="眉標">從你自己的經驗說起</p>
+<h2>「您從哪裡得知本活動？」</h2>
+<p>先來想一下你報名過的講座或活動。報名表的最後，常常會有一題：「您從哪裡得知本活動？」選項是 Facebook、Instagram、朋友介紹、其他。你大概記不太清楚了，就隨手勾了一個。也許是朋友傳給你的連結，可是那個連結，是主辦單位發在 Instagram 上的；你勾 Instagram 也對，勾朋友介紹也對。</p>
+<p>主辦單位拿到的，是一堆隨手勾的答案，很難拿來決定下次要把力氣放在哪裡。如果每一個連結，自己就會說「我是從 Instagram 個人檔案那個連結來的」，那就不用問了。網站的標籤，做的就是這件事：不靠人記，讓連結自己說。</p>
+
+<p data-kind="眉標">撐起這一篇的觀念</p>
+<h2>標籤就是寫在網址後面的那張紙條</h2>
+<p>這種標籤，叫做 UTM。UTM 的 U 指的是 Urchin，一家做網站分析工具的公司，2005 年被 Google 收購；這種寫在網址後面的標籤，是 Urchin 當年的做法，名字就一直沿用到現在。</p>
+<p>UTM 長這個樣子：在網址後面加一個問號，接著寫上幾組「名稱=值」，中間用 &amp; 連起來。比方說：</p>
+<p data-kind="範例">https://www.example.com/xixian-700?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=compare-before-upgrade</p>
+<p>點這個連結的人，看到的還是同一頁；可是 GA4 會讀到後面那三組值，把這一趟記成「從 instagram 來、方式是 social、屬於 compare-before-upgrade 這次活動」。Google 的說明裡，列了好幾個 UTM 參數；常用的，是這五個：</p>
+<table>
+<thead><tr><th>參數</th><th>寫什麼</th><th>一定要填嗎</th></tr></thead>
+<tbody>
+<tr><td><code>utm_source</code></td><td>來源：從哪個平台、哪個網站、哪份名單來，例如 instagram、threads</td><td>要</td></tr>
+<tr><td><code>utm_medium</code></td><td>媒介：用什麼方式來，例如 social、email、cpc</td><td>要</td></tr>
+<tr><td><code>utm_campaign</code></td><td>活動：這是哪一次行銷活動，例如一次主題、一檔優惠</td><td>要</td></tr>
+<tr><td><code>utm_content</code></td><td>區分同一次活動裡、帶到同一頁的不同連結，例如同一封信裡的兩個按鈕</td><td>需要分的時候才填</td></tr>
+<tr><td><code>utm_term</code></td><td>付費關鍵字</td><td>買搜尋廣告時才用，模組 8 再談</td></tr>
+</tbody>
+</table>
+<p>Google 的說明寫，來源、媒介、活動這三個應該一律都填；少填的，報表上會出現 (not set)，也就是「沒設定」。這裡有一個地方要小心：Google 繁體中文的說明頁，把例子裡的值翻成了中文，例如把 cpc 寫成「單次點擊出價」；可是填進網址的，一定要是英文的值，照中文填，就錯了。</p>
+<p>其實，不用自己一個字一個字打。Google 有一個免費的網址產生工具，叫做 Campaign URL Builder，是英文頁面：把網址、來源、媒介、活動名稱填進欄位，它就幫你把整串網址組好。在它的畫面上，活動名稱沒有標成必填；這一課，照 Google 說明中心的建議，三個都填。</p>
+
+<h2>值怎麼寫，決定它被放進哪一格</h2>
+<p>這一篇最重要的，就是這一段。上一篇的管道表說過，GA4 看的是兩件事：來源有沒有在 Google 維護的清單裡，媒介是不是它認得的字。所以，標籤上的值，不是隨便取個好記的名字就好，而是要寫成規則認得的字。自己寫標籤的時候，最常要查的，是媒介該寫什麼：</p>
+<table>
+<thead><tr><th>想被放進</th><th>媒介寫</th><th>這門課什麼時候用</th></tr></thead>
+<tbody>
+<tr><td>自然社群活動</td><td><code>social</code></td><td>這一篇</td></tr>
+<tr><td>參照連結網址</td><td><code>referral</code></td><td>這一篇（給別人網站的連結）</td></tr>
+<tr><td>電子郵件</td><td><code>email</code></td><td>模組 9</td></tr>
+<tr><td>付費的管道</td><td>含 cp（例如 <code>cpc</code>），或以 paid 開頭（例如 <code>paid-social</code>）</td><td>模組 8</td></tr>
+</tbody>
+</table>
+<p>至於來源的那份社群網站清單，可以從 Google 的說明頁下載。在清單裡，查得到 instagram、facebook、line；查不到 threads。所以，同樣是社群，寫法不同，結果也就不同。照 Google 的規則推下去，會是這樣：</p>
+<table>
+<thead><tr><th>來源</th><th>媒介</th><th>照規則推，會被放進</th><th>為什麼</th></tr></thead>
+<tbody>
+<tr><td><code>instagram</code></td><td><code>social</code></td><td>自然社群活動</td><td>來源在清單裡，媒介也認得</td></tr>
+<tr><td><code>threads</code></td><td><code>social</code></td><td>自然社群活動</td><td>來源不在清單，靠媒介認得</td></tr>
+<tr><td><code>instagram</code></td><td><code>organic_social</code></td><td>自然社群活動</td><td>媒介認不得，靠來源在清單裡</td></tr>
+<tr><td><code>threads</code></td><td><code>organic_social</code></td><td>未指派</td><td>來源不在清單，媒介也認不得，兩邊都對不上</td></tr>
+</tbody>
+</table>
+<p>第三列和第四列，就是很多人會寫的樣子：想說「這是自然的社群」，就自己造一個 <code>organic_social</code>。你看，Instagram 剛好因為在清單裡，所以沒事；換到 Threads，同樣的寫法，在管道那一層就掉進了未指派，和其他看不出來源的人混在一起。往下打開來源那一欄，還看得到 threads 這個字；可是看管道的人，會以為社群帶來的人很少。這，就是上一篇說的「紙條上有寫，可是寫的東西沒有一條規則對得上」。Google 說明頁在舉例的時候，用的是 <code>insta</code>；照它的清單推，<code>insta</code> 也不在裡面。所以，就算是說明裡的例子，取名字之前，也要先對一次規則。</p>
+<figure data-kind="示意"><svg viewBox="0 0 540 300" width="100%" role="img" aria-label="一個帶標籤的連結被點之後：網址後面的 utm_source、utm_medium、utm_campaign 三個值送進 GA4；GA4 用預設管道群組的規則比對，媒介是 social 或來源在社群清單裡，就放進自然社群活動；兩邊都對不上，就放進未指派" xmlns="http://www.w3.org/2000/svg" style="max-width:540px;display:block;margin:0 auto;font-family:inherit">
+<rect x="20" y="16" width="500" height="64" rx="10" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5"></rect>
+<text x="36" y="40" font-size="12" style="fill:var(--text,#2b2a27)">連結：……/xixian-700?<tspan font-weight="700" style="fill:var(--accent,#8a6a2f)">utm_source=threads</tspan></text>
+<text x="36" y="62" font-size="12" font-weight="700" style="fill:var(--accent,#8a6a2f)">＆utm_medium=social　＆utm_campaign=compare-before-upgrade</text>
+<line x1="270" y1="80" x2="270" y2="106" style="stroke:var(--accent,#8a6a2f);stroke-width:2"></line>
+<polygon points="263,102 277,102 270,114" style="fill:var(--accent,#8a6a2f)"></polygon>
+<rect x="120" y="114" width="300" height="60" rx="10" style="fill:var(--soft,#f1eadb);stroke:var(--accent,#8a6a2f);stroke-width:1.5"></rect>
+<text x="270" y="138" font-size="13" font-weight="700" text-anchor="middle" style="fill:var(--text,#2b2a27)">GA4 照預設管道群組的規則比對</text>
+<text x="270" y="160" font-size="12" text-anchor="middle" style="fill:var(--text,#2b2a27)">來源在社群清單嗎？媒介是認得的字嗎？</text>
+<line x1="200" y1="174" x2="140" y2="210" style="stroke:var(--accent,#8a6a2f);stroke-width:2"></line>
+<line x1="340" y1="174" x2="400" y2="210" style="stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></line>
+<rect x="20" y="210" width="240" height="72" rx="10" style="fill:var(--card,#fff);stroke:var(--accent,#8a6a2f);stroke-width:2"></rect>
+<text x="140" y="236" font-size="13" font-weight="700" text-anchor="middle" style="fill:var(--text,#2b2a27)">有一邊對得上</text>
+<text x="140" y="258" font-size="12" text-anchor="middle" style="fill:var(--text,#2b2a27)">放進自然社群活動</text>
+<text x="140" y="274" font-size="11" text-anchor="middle" style="fill:var(--text,#2b2a27)">threads＋social：靠媒介</text>
+<rect x="280" y="210" width="240" height="72" rx="10" style="fill:var(--card,#fff);stroke:var(--text,#2b2a27);stroke-width:1.5;stroke-dasharray:5 4"></rect>
+<text x="400" y="236" font-size="13" font-weight="700" text-anchor="middle" style="fill:var(--text,#2b2a27)">兩邊都對不上</text>
+<text x="400" y="258" font-size="12" text-anchor="middle" style="fill:var(--text,#2b2a27)">放進未指派</text>
+<text x="400" y="274" font-size="11" text-anchor="middle" style="fill:var(--text,#2b2a27)">threads＋organic_social</text>
+</svg><figcaption>同一個 Threads 連結，媒介寫 social 和寫 organic_social，會被放進不同的格子。這是照 Google 公開的規則推的；網址是示意。</figcaption></figure>
+<p>除了寫成規則認得的字，Google 的說明裡還提醒了兩件事。第一件，是<strong>一律用小寫</strong>。規則本身不分大小寫，可是值本身分：<code>Instagram</code> 和 <code>instagram</code>，在報表的來源那一欄會是兩列；同一個平台被拆成兩半，要自己加起來才對。</p>
+<p>第二件，是<strong>一個平台、一個方式、一次活動，各只用一種寫法</strong>。今天寫 ig、明天又寫 instagram，同一件事，也會被拆成好幾列。這兩件事，靠的不是記憶力，而是一張全組照著寫的命名表。</p>
+
+<h2>哪些連結標得到，哪些不用標</h2>
+<p>標籤，只能加在你自己決定網址的連結上；而每個平台，讓你放連結的地方不一樣。這一點，要照平台實際的樣子來。</p>
+<p><strong>Instagram</strong> 的連結，放在個人檔案和限時動態。Meta 的說明寫，沒有付費訂閱的帳號，個人檔案最多放 5 個連結；限時動態可以放連結貼紙，Instagram 的說明叫「連結貼圖」。至於一般貼文和 Reels，Meta 的說明寫，說明文字裡放可點的連結是付費訂閱方案才有的功能；所以一般帳號在貼文裡貼網址，多半是點不了的。這也是 4-4-1 的 Instagram 貼文請人「點個人檔案的連結」、限時動態放連結貼紙的原因。</p>
+<p><strong>Threads</strong> 就不一樣了：貼文本身就可以放連結，個人檔案也可以放。4-4-1 說過：山徑在 Threads，是把連結直接附在串文裡；海巡回覆的時候，用得上才附比較表的連結。</p>
+<p><strong>別人網站上的連結</strong>，例如 5-6-2 寄給部落格「手沖入門筆記」的接觸稿裡附的溪線 700 網址，也可以標，只是你要知道它的限制。對方放上去的時候，可能照你給的網址放，也可能把後面那一串拿掉；就算拿掉了，人從那裡點過來，通常還是帶著參照網址，GA4 一樣會放進參照連結網址，只是少了活動名稱。所以標，是為了萬一對方照放時，你分得出這是哪一次接觸帶來的；沒有照放，也不會出錯。</p>
+<p><strong>搜尋結果</strong>不用標。從 Google 搜尋點進來的人，GA4 本來就認得是自然搜尋；而且那個網址，也不是你放上去的。</p>
+<p>至於電子報、LINE 官方帳號的訊息和廣告，也都是自己放的連結，要標；它們的標法，等模組 8、9 用到時再來談。</p>
+
+<p data-kind="眉標">回到山徑咖啡</p>
+<h2>一步一步，替山徑自己放出去的連結組標籤</h2>
+<p>模組 4 的社群，最後都是請人做同一件事：到商品頁看完整的比較表；而 5-6-2 的接觸稿，附的是溪線 700 的商品頁。這些連結，現在都還沒有標籤；點進來的人，一部分算進了自然社群活動，一部分可能混進了直接。下面，就一步一步替它們組標籤。目的頁用的是溪線 700 商品頁，5-4 改寫過、比較表就在第一個畫面；網址的網域，是示意。</p>
+<p><strong>第一步，列出山徑自己放出去、帶到比較表的連結。</strong>從 4-4-1 的兩週月曆和 5-6-2 裡找出來，有五種：</p>
+<ul>
+<li>Instagram 個人檔案的連結，貼文都請人點它。</li>
+<li>Instagram 限時動態的連結貼紙，第 1 週和第 2 週各一個；4-4-1 說過，兩週放的是同一支短片、不同的開頭。</li>
+<li>Threads 串文裡附的連結。</li>
+<li>Threads 海巡回覆裡附的連結。</li>
+<li>給「手沖入門筆記」的接觸稿裡附的網址。</li>
+</ul>
+<p><strong>第二步，先定活動名稱。</strong>前四種連結，做的都是同一件事：比過再升級。品牌包替這次社群活動取的名字，是 <code>compare-before-upgrade</code>，全部小寫、用連字號連，就照用。同一次活動，不管放在哪個平台，都用同一個活動名稱；這樣在報表上，才能把 Instagram 和 Threads 帶來的人加在一起看。至於接觸稿，是 5-6 的另一件事，就另取一個名字 <code>blog-outreach</code>。</p>
+<p><strong>第三步，寫來源。</strong>一個平台一種寫法：<code>instagram</code>、<code>threads</code>。不寫 ig、不寫 IG，也不寫 insta。接觸稿的來源，寫那個部落格，用一個固定的英文代稱 <code>hand-drip-notes</code>。</p>
+<p><strong>第四步，寫媒介。</strong>社群上不花錢的連結，寫 <code>social</code>。品牌包原本的範例，寫的是 <code>organic_social</code>；它自己的規則又說只用連字號，而且照上面那張表，Threads 的人會掉進未指派，所以山徑改用 GA4 認得的 <code>social</code>。接觸稿是別人網站上的連結，媒介就寫 <code>referral</code>。</p>
+<p><strong>第五步，需要分的才寫內容。</strong>個人檔案和限時動態，是不同的連結，限時動態兩週放的開頭也不同；想知道哪一個帶來的人比較多，就用 <code>utm_content</code> 分開：<code>bio</code>、<code>story-week1</code>、<code>story-week2</code>。Threads 分成串文 <code>post</code> 和回覆 <code>reply</code> 兩種就好，不用每一則串文各取一個。品牌包原本替每則貼文各寫了一個內容值，例如 <code>carousel-01</code>；可是 Instagram 一般帳號的貼文，放不了可點的連結，這個值在 Instagram 上用不到。</p>
+<p><strong>第六步，組起來，寫進命名表。</strong></p>
+<table>
+<thead><tr><th>連結放在哪裡</th><th>utm_source</th><th>utm_medium</th><th>utm_campaign</th><th>utm_content</th><th>照規則推，會放進</th></tr></thead>
+<tbody>
+<tr><td>Instagram 個人檔案</td><td>instagram</td><td>social</td><td>compare-before-upgrade</td><td>bio</td><td>自然社群活動</td></tr>
+<tr><td>Instagram 限時動態，第 1 週</td><td>instagram</td><td>social</td><td>compare-before-upgrade</td><td>story-week1</td><td>自然社群活動</td></tr>
+<tr><td>Instagram 限時動態，第 2 週</td><td>instagram</td><td>social</td><td>compare-before-upgrade</td><td>story-week2</td><td>自然社群活動</td></tr>
+<tr><td>Threads 串文</td><td>threads</td><td>social</td><td>compare-before-upgrade</td><td>post</td><td>自然社群活動</td></tr>
+<tr><td>Threads 海巡回覆</td><td>threads</td><td>social</td><td>compare-before-upgrade</td><td>reply</td><td>自然社群活動</td></tr>
+<tr><td>給手沖入門筆記的接觸稿</td><td>hand-drip-notes</td><td>referral</td><td>blog-outreach</td><td>不用</td><td>參照連結網址</td></tr>
+</tbody>
+</table>
+<p>第一列組好的完整網址，就是：</p>
+<p data-kind="範例">https://www.example.com/xixian-700?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=compare-before-upgrade&amp;utm_content=bio</p>
+<p><strong>第七步，驗證。</strong>每一個組好的連結，都先自己點一次：到的是不是溪線 700 的商品頁？第一個畫面是不是比較表？再看看瀏覽器的網址列：後面的值，是不是和命名表一字不差？山徑有真的網站；上線之後，還可以到流量開發報表，看這幾個值有沒有出現在對的管道裡。</p>
+<p>組錯的樣子，也來看一次。第一種，是第三步有人寫 <code>Instagram</code>、有人寫 <code>instagram</code>：來源那一欄的 Instagram，會被拆成兩列，要自己加起來才對。</p>
+<p>第二種，是第四步照品牌包原本的 <code>organic_social</code>：Threads 那兩列，在管道那一層會掉進未指派，看管道的人，就會以為 Threads 沒帶人來。</p>
+<p>第三種，是第五步替 Instagram 的每一則貼文各取一個內容值：表會越寫越長，可是那些貼文，根本沒有可以點的連結；帶人進來的，其實都是個人檔案那一個。</p>
+<p>等這幾個連結標好之後，上一篇的那個問題，就有機會回答了：社群帶來的人，到底被低估了多少？從 LINE 私下轉傳的，還是看不到；可是至少，山徑自己放出去的那幾個，不會再混進直接了。</p>
+
+<p data-kind="眉標">換一個產品看看</p>
+<h2>不是店也一樣</h2>
+<p>客製蛋糕工作室，要為母親節做一次活動，在 Instagram 個人檔案放連結。如果它把活動名稱取成 <code>mothers-day-shop</code>，照 Google 的規則推，活動名稱裡有 shop 這個字，就會先被放進購物的管道，排在社群前面；工作室在管道那一層，找不到社群帶來的人，還以為是購物帶來的。活動名稱裡，要避開 shop、shopping 這類字；寫 <code>mothers-day</code> 就好。</p>
+<p>再來是學英文的 App。5-6-2 說過，它會用官方帳號到討論串底下留言，回答「開會英文怎麼練」。假設那個討論串在 Threads 上（這是這裡的設定），回答裡又附了試上第一課的連結，就可以標成 <code>utm_source=threads&amp;utm_medium=social&amp;utm_campaign=meeting-english&amp;utm_content=reply</code>，和個人檔案的 <code>bio</code> 分開，看看回覆帶來的人有多少。活動名稱也是這裡設定的。</p>
+
+<p data-kind="眉標">換你們組</p>
+<h2>替你們的產品寫一張標籤命名表</h2>
+<p>你們的產品沒有真的網站，命名表照模組 4、5 作業寫過的連結來寫，標明「設定」；網址先用 www.example.com 這種示意網域，點下去，到不了真的頁。所以，驗證欄要這樣寫：「點得到」看的是網址的頁對不對，就是看它是不是你們第 4 步寫的那一頁；「標得對」看的是每個值和命名表一字不差、全小寫、沒有空格。至於有真的網頁可以用的組，再實際點一次。</p>
+<p>組網址的時候，可以用 Google 的 Campaign URL Builder。它是英文頁面，欄位和這一篇用的名字，對照如下：</p>
+<table>
+<thead><tr><th>Campaign URL Builder 的欄位</th><th>這一篇叫</th></tr></thead>
+<tbody>
+<tr><td>website URL</td><td>目的頁的網址</td></tr>
+<tr><td>campaign source</td><td><code>utm_source</code> 來源</td></tr>
+<tr><td>campaign medium</td><td><code>utm_medium</code> 媒介</td></tr>
+<tr><td>campaign name</td><td><code>utm_campaign</code> 活動</td></tr>
+<tr><td>campaign content</td><td><code>utm_content</code> 內容</td></tr>
+</tbody>
+</table>
+<p>照下面的順序做，一步一個動作：</p>
+<ol>
+<li>拿出模組 4、5 作業第 3 頁，看你們的下一步要帶人到哪一頁。</li>
+<li>列出你們自己放出去、帶到那一頁的連結，一個連結一列，寫它放在哪裡。</li>
+<li>如果某個連結放在多半點不了的地方（例如一般帳號的 Instagram 貼文），就劃掉，改寫成個人檔案或限時動態的連結。</li>
+<li>每一列寫目的頁：點了要到哪一頁。</li>
+<li>替這次活動取一個活動名稱：全部小寫、用連字號、不用日期和人名。</li>
+<li>如果活動名稱裡有 shop 或 shopping，就換一個字。</li>
+<li>每一列寫來源：一個平台一種寫法，全部小寫。</li>
+<li>每一列寫媒介：社群上不花錢的寫 <code>social</code>；給別人網站放的寫 <code>referral</code>。</li>
+<li>如果是電子報、LINE 官方帳號或廣告的連結，就移到表下「之後再標」，這一次不寫值。</li>
+<li>如果同一個活動裡，有好幾個連結帶到同一頁，又想分開看，就替它們各寫一個內容值。</li>
+<li>每一列照這一篇的規則表，寫「照規則推，會放進」哪一個管道。</li>
+<li>如果推出來是未指派，就回到第 7、8 步改來源或媒介。</li>
+<li>每一列組出完整網址，可以用 Campaign URL Builder。</li>
+<li>每一列看網址的頁：如果是第 4 步寫的那一頁，在驗證欄寫「點得到」；不是，就回去改網址。</li>
+<li>每一列對一次值：如果和命名表一字不差、全小寫、沒有空格，在驗證欄寫「標得對」；有不一樣的，寫哪裡不一樣，回去改。</li>
+<li>最後，在表頭寫下你們組的三條命名規則：小寫、一個平台一種寫法、活動名稱怎麼取。</li>
+</ol>
+<pre data-kind="複製">我們的標籤命名表（設定）
+命名規則：
+1. 全部小寫，用連字號連
+2. 一個平台一種寫法：［例如 instagram、threads……］
+3. 活動名稱：［怎麼取］
+
+活動名稱：［……］
+連結放在哪裡｜目的頁｜utm_source｜utm_medium｜utm_campaign｜utm_content｜照規則推，會放進｜驗證
+［……］｜［……］｜［……］｜［……］｜［……］｜［……／不用］｜［……］｜［點得到、標得對／點不到／哪裡不一樣］
+（每一個連結一列）
+
+之後再標（電子報、LINE、廣告）：［連結放在哪裡］
+劃掉的：［連結｜為什麼劃掉］</pre>
+
+<p data-kind="眉標">寫完之後，讓 AI 陪練</p>
+<h2>請 AI 當明天要發文的新同事，照你們的表組連結</h2>
+<p>先自己寫完，再交給 AI。命名表好不好，要看的是別人能不能照著寫對。這一次，請 AI 扮成明天才第一次發文的新同事，照你們的命名規則，替三個新連結組標籤；表上沒寫清楚的地方，它會停下來問。它不替你們訂規則。</p>
+<pre data-kind="複製">我們在練習替一個模擬產品，訂一張 UTM 標籤的命名表。下面是我們的產品、命名規則和命名表。請你扮成明天才第一次替我們發文的新同事，不要替我們改規則，也不要替我們決定。
+
+請照順序做：
+1. 照我們的命名規則，替下面三個新連結各組一組 UTM：
+   ・下週在 Instagram 限時動態放的連結
+   ・Threads 一則回覆裡附的連結
+   ・一個我們表上沒有的新平台上的連結（你自己挑一個）
+2. 組的時候，只要我們的規則沒寫清楚、你得自己猜，就停下來問我們一個問題。
+3. 組完之後，指出你覺得最容易被不同人寫成不同樣子的一個值。
+
+最後，照我們寫的內容，指出一個「照 GA4 預設管道群組的規則，可能放不進我們預期的管道」的地方；沒有就說沒有。我們沒寫到的，請說「這一點你們沒寫」。
+
+【我們的產品】（用一句話介紹）
+【我們的命名規則】（貼上）
+【我們的命名表】（貼上）</pre>
+<p>拿到回覆之後，小組一起看一件事：新同事停下來問的那幾題，是不是規則裡真的沒寫清楚？是的話，補一條規則；要不要補，由你們決定。</p>
+
+<section data-kind="讀完之後">
+<p><strong>讀完之後，用自己的話試著回答：</strong></p>
+<p>第一，報名表問「您從哪裡得知本活動」，和連結自己帶著標籤，差在哪裡？第二，UTM 一定要填的是哪三個？Google 繁體中文說明頁的例子為什麼不能照抄？第三，為什麼 <code>threads</code> 配 <code>organic_social</code> 會放進未指派，配 <code>social</code> 就不會？第四，Instagram 和 Threads 的連結各放在哪裡？為什麼山徑不替 Instagram 的每一則貼文各寫一個內容值？第五，給部落格的接觸稿網址，標了有什麼限制？搜尋結果為什麼不用標？第六，蛋糕工作室的活動名稱為什麼不要有 shop？</p>
+<p>答不出來的那一題，回到對應的段落再讀一次就好。6-2 到這裡結束。下一課 6-3 看人來了之後，在網站上做了什麼。</p>
+</section>
+<p data-kind="註">山徑咖啡、阿傑型，以及文中山徑的連結、活動名稱與網址，都是課程模擬資料，網域是示意。報名表的經驗是舉例；客製蛋糕工作室的母親節活動、學英文的 App 與它的回覆連結是舉例用的情境。Google Analytics 說明中心對 UTM、預設管道群組、社群網站清單、大小寫與命名建議的說明，Campaign URL Builder，Google 收購 Urchin，Instagram、Meta、Threads 對放連結的說明是真實資料；「照規則推，會放進」哪一個管道是依 Google 公開的規則推論，實際以報表為準。平台功能常改，以你看到的畫面為準；英文的中文是講義的翻譯。</p>
+<p data-kind="註">參考來源：Google Analytics 說明中心〈網址產生器：透過自訂網址收集廣告活動資料〉〈預設管道群組〉（含來源類別清單）〈流量來源維度、手動標記和自動標記〉；Google Analytics 開發工具〈Campaign URL Builder〉；Google 新聞稿〈Google to Acquire Urchin〉（2005-03-28）；Instagram 使用說明〈關於 Instagram 限時動態上的連結貼圖〉；Meta 使用說明〈如何使用 Meta One 在 Instagram 個人簡介中新增連結頁面〉與貼文連結說明；Instagram〈Threads〉介紹頁；Meta Newsroom〈New Threads Features for a More Personalized Experience That You Control〉（2025）。</p>
+
+</main>
+<nav class="nav-footer" aria-label="上一篇與下一篇" hidden></nav>
+
+<footer class="footer">
+  <span class="footer-logo">弄一下工作室</span>
+  <div class="footer-div"></div>
+  <span class="footer-note">數位行銷人才培訓</span>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var main=document.getElementById('main');
+
+  // 簡報感版面：英雄區、章節區塊、路線圖、淡入、註腳
+  (function buildHero(){
+    var pos=main.querySelector('p[data-kind="位置"]');
+    var h1=main.querySelector('h1');
+    if(!pos||!h1)return;
+    var hero=document.createElement('div');hero.className='hero-zone';
+    var items=[pos,h1];
+    var sib=h1.nextElementSibling;
+    while(sib&&!(sib.tagName==='P'&&sib.dataset.kind==='眉標')){items.push(sib);sib=sib.nextElementSibling}
+    pos.parentNode.insertBefore(hero,pos);
+    items.forEach(function(el){if(el.tagName==='P'&&!el.dataset.kind&&el!==pos)el.classList.add('lead');hero.appendChild(el)});
+  })();
+  (function buildSections(){
+    var eyebrows=main.querySelectorAll('p[data-kind="眉標"]');
+    eyebrows.forEach(function(eb){
+      var block=document.createElement('div');block.className='section-block';
+      var items=[eb];var sib=eb.nextElementSibling;
+      while(sib){
+        if(sib.tagName==='P'&&sib.dataset.kind==='眉標')break;
+        if(sib.tagName==='SECTION'&&sib.dataset.kind==='讀完之後')break;
+        if(sib.tagName==='P'&&sib.dataset.kind==='註')break;
+        items.push(sib);sib=sib.nextElementSibling;
+      }
+      eb.parentNode.insertBefore(block,eb);
+      items.forEach(function(el,i){
+        if(i>1&&el.tagName==='P'&&!el.dataset.kind){var prev=items[i-1];if(prev&&prev.tagName==='H2')el.classList.add('section-lead')}
+        block.appendChild(el);
+      });
+    });
+  })();
+  (function upgradeTable(){
+    var blocks=main.querySelectorAll('.section-block');
+    if(!blocks.length)return;
+    var last=blocks[blocks.length-1];
+    var t=last.querySelector('table');
+    if(t)t.classList.add('roadmap-table');
+  })();
+  (function animateSections(){
+    var blocks=main.querySelectorAll('.section-block');
+    if(!blocks.length)return;
+    if(!('IntersectionObserver' in window)){blocks.forEach(function(b){b.classList.add('visible')});return}
+    var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:0.05,rootMargin:'0px 0px -60px 0px'});
+    blocks.forEach(function(b){obs.observe(b)});
+  })();
+  (function buildFootnotes(){
+    var sec=main.querySelector('section[data-kind="讀完之後"]');
+    if(!sec)return;
+    var notes=[];var sib=sec.nextElementSibling;
+    while(sib&&sib.tagName==='P'&&sib.dataset.kind==='註'){notes.push(sib);sib=sib.nextElementSibling}
+    if(!notes.length)return;
+    var zone=document.createElement('div');zone.className='footnotes-zone';
+    notes[0].parentNode.insertBefore(zone,notes[0]);
+    notes.forEach(function(n){zone.appendChild(n)});
+  })();
+
+  // 導覽：依上線檔名查表。查不到（例如工作區預覽的中文檔名）就不顯示。
+  var NAV_ORDER=[
+    {file:'module3.html',label:'模組 3 市場洞察與策略定位'},
+    {file:'m3-1-1.html',label:'3-1 環境分析（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-1-2.html',label:'3-1 環境分析（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-1-3.html',label:'3-1 環境分析（三）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-1.html',label:'3-2 受眾研究（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-2.html',label:'3-2 受眾研究（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-2-3.html',label:'3-2 受眾研究（三）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-3-1.html',label:'3-3 消費者旅程（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-3-2.html',label:'3-3 消費者旅程（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-1.html',label:'3-4 品牌定位（一）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-2.html',label:'3-4 品牌定位（二）',module:'module3.html',back:'返回模組 3'},
+    {file:'m3-4-3.html',label:'3-4 品牌定位（三）模組作業',module:'module3.html',back:'返回模組 3'},
+    {file:'module4.html',label:'模組 4 社群行銷'},
+    {file:'m4-1-1.html',label:'4-1 注意力（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-1-2.html',label:'4-1 注意力（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-1-3.html',label:'4-1 注意力（三）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-2-1.html',label:'4-2 平台策略（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-2-2.html',label:'4-2 平台策略（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-3-1.html',label:'4-3 短影音腳本（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-3-2.html',label:'4-3 短影音腳本（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-4-1.html',label:'4-4 社群經營（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-4-2.html',label:'4-4 社群經營（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-5-1.html',label:'4-5 KOL／KOC（一）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-5-2.html',label:'4-5 KOL／KOC（二）',module:'module4.html',back:'返回模組 4'},
+    {file:'m4-homework.html',label:'模組 4 作業',module:'module4.html',back:'返回模組 4'},
+    {file:'module5.html',label:'模組 5 SEO'},
+    {file:'m5-1-1.html',label:'5-1 搜尋生態（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-1-2.html',label:'5-1 搜尋生態（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-2-1.html',label:'5-2 搜尋意圖（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-2-2.html',label:'5-2 搜尋意圖（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-3-1.html',label:'5-3 關鍵字研究（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-3-2.html',label:'5-3 關鍵字研究（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-4-1.html',label:'5-4 內容 SEO（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-4-2.html',label:'5-4 內容 SEO（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-5-1.html',label:'5-5 技術 SEO（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-5-2.html',label:'5-5 技術 SEO（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-6-1.html',label:'5-6 站外信任（一）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-6-2.html',label:'5-6 站外信任（二）',module:'module5.html',back:'返回模組 5'},
+    {file:'m5-homework.html',label:'模組 5 作業',module:'module5.html',back:'返回模組 5'},
+    {file:'module6.html',label:'模組 6 GA4 數據分析'},
+    {file:'m6-1-1.html',label:'6-1 GA4 怎麼組成（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-1-2.html',label:'6-1 GA4 怎麼組成（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-2-1.html',label:'6-2 流量從哪裡來（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-2-2.html',label:'6-2 流量從哪裡來（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-3-1.html',label:'6-3 誰來了、做了什麼（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-3-2.html',label:'6-3 誰來了、做了什麼（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-4-1.html',label:'6-4 探索報表（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-4-2.html',label:'6-4 探索報表（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-5-1.html',label:'6-5 從數據到決策（一）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-5-2.html',label:'6-5 從數據到決策（二）',module:'module6.html',back:'返回模組 6'},
+    {file:'m6-homework.html',label:'模組 6 作業',module:'module6.html',back:'返回模組 6'},
+    {file:'module7.html',label:'模組 7 GTM 數據追蹤工程'}
+  ];
+  function arrow(ch){var s=document.createElement('span');s.setAttribute('aria-hidden','true');s.textContent=ch;return s}
+  function buildNav(){
+    var name='';
+    try{name=decodeURIComponent(location.pathname.split('/').pop()||'')}catch(e){return}
+    if(name&&!/\.html?$/.test(name))name+='.html';
+    var idx=-1;
+    for(var i=0;i<NAV_ORDER.length;i++){if(NAV_ORDER[i].file===name&&NAV_ORDER[i].module){idx=i;break}}
+    if(idx<0)return;
+    var cur=NAV_ORDER[idx],prev=NAV_ORDER[idx-1],next=NAV_ORDER[idx+1];
+    var bar=document.querySelector('.back-bar');
+    if(bar){
+      var b=document.createElement('a');b.href=cur.module;b.className='back-link';
+      b.appendChild(arrow('←'));b.appendChild(document.createTextNode(' '+cur.back));
+      bar.appendChild(b);bar.hidden=false;
+    }
+    var nav=document.querySelector('.nav-footer');
+    if(nav&&(prev||next)){
+      if(prev){
+        var a=document.createElement('a');a.href=prev.file;a.className='nav-btn nav-prev';
+        a.setAttribute('aria-label','上一單元：'+prev.label);a.setAttribute('data-nav-role','prev');
+        a.appendChild(arrow('←'));a.appendChild(document.createTextNode(' '+prev.label));nav.appendChild(a);
+      }
+      if(next){
+        var n=document.createElement('a');n.href=next.file;n.className='nav-btn primary nav-next';
+        n.setAttribute('aria-label','下一單元：'+next.label);n.setAttribute('data-nav-role','next');
+        n.appendChild(document.createTextNode(next.label+' '));n.appendChild(arrow('→'));nav.appendChild(n);
+      }
+      nav.hidden=false;
+    }
+  }
+  try{buildNav()}catch(e){}
+
+  // 閱讀進度
+  var strip=document.querySelector('.progress-strip'),prog=document.getElementById('prog');
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    var pct=max>0?Math.min(100,Math.max(0,h.scrollTop/max*100)):0;
+    prog.style.width=pct+'%';strip.setAttribute('aria-valuenow',String(Math.round(pct)));
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  // 表格：包一層可橫向捲動的外層，窄螢幕只在表格內捲動（路線圖卡片除外）
+  main.querySelectorAll('table:not(.roadmap-table)').forEach(function(t){
+    if(t.parentNode.classList&&t.parentNode.classList.contains('table-scroll'))return;
+    var w=document.createElement('div');
+    w.className='table-scroll';w.setAttribute('role','region');w.setAttribute('tabindex','0');
+    w.setAttribute('aria-label','資料表，可水平捲動');
+    t.parentNode.insertBefore(w,t);w.appendChild(t);
+  });
+
+  // 長條：依 data-value 畫相對長度。數字只從定稿讀，模板不寫任何數字。
+  main.querySelectorAll('figure[data-kind="長條"]').forEach(function(fig){
+    var items=[].slice.call(fig.querySelectorAll('li[data-value]'));
+    var max=Math.max.apply(null,items.map(function(li){return +li.dataset.value||0}));
+    if(!(max>0))return;
+    items.forEach(function(li){var v=+li.dataset.value||0;li.style.setProperty('--w',Math.max(v/max*100,1.5)+'%')});
+  });
+
+  // 複製框：按鈕加在框的上方，複製框內原文（不動正文）
+  var LABEL='複製',DONE='已複製',FAIL='複製失敗';
+  function fallbackCopy(text){
+    var f=document.createElement('textarea');
+    f.value=text;f.setAttribute('readonly','');f.style.position='fixed';f.style.left='-9999px';f.style.top='0';
+    document.body.appendChild(f);f.select();f.setSelectionRange(0,f.value.length);
+    var ok=document.execCommand('copy');f.remove();
+    if(!ok)throw new Error('copy failed');
+  }
+  function copyText(text){
+    if(navigator.clipboard&&window.isSecureContext){
+      return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text)});
+    }
+    return new Promise(function(resolve){fallbackCopy(text);resolve()});
+  }
+  function setState(btn,status,state){
+    clearTimeout(btn._t);
+    btn.textContent=state==='copied'?DONE:FAIL;
+    btn.classList.toggle('is-copied',state==='copied');
+    btn.classList.toggle('is-error',state==='error');
+    status.textContent=state==='copied'?'已複製到剪貼簿':'複製失敗，請手動選取文字';
+    btn._t=setTimeout(function(){btn.textContent=LABEL;btn.classList.remove('is-copied','is-error');status.textContent=''},1800);
+  }
+  main.querySelectorAll('pre[data-kind="複製"]').forEach(function(pre,i){
+    var bar=document.createElement('div');bar.className='copy-toolbar';
+    var btn=document.createElement('button');btn.type='button';btn.className='copy-button';btn.textContent=LABEL;
+    btn.setAttribute('aria-label','複製這段文字');
+    var status=document.createElement('span');status.className='copy-status';status.id='copy-status-'+i;
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    btn.setAttribute('aria-describedby',status.id);
+    btn.addEventListener('click',function(){
+      var text=pre.textContent.replace(/\r\n?/g,'\n').replace(/^\n+|\s+$/g,'');
+      if(!text){setState(btn,status,'error');return}
+      copyText(text).then(function(){setState(btn,status,'copied')},function(){setState(btn,status,'error')});
+    });
+    bar.appendChild(btn);bar.appendChild(status);
+    pre.parentNode.insertBefore(bar,pre);
+  });
+  // 單行複製字：點一下複製
+  main.querySelectorAll('code[data-kind="複製"]').forEach(function(c){
+    c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('title','點一下複製');
+    function go(){copyText(c.textContent).then(function(){c.setAttribute('title','已複製')},function(){c.setAttribute('title','複製失敗')})}
+    c.addEventListener('click',go);
+    c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+})();
+</script>
+</body>
+</html>
