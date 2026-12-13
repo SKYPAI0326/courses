@@ -1,1 +1,0 @@
-"""Course Manager implementation modules."""

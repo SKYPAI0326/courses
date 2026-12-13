@@ -1,1 +1,0 @@
-dependency artifact 1
