@@ -26,6 +26,10 @@
 > | `courses/ntub-seo-ga4/` | https://github.com/SKYPAI0326/course-ntub-seo-ga4 | https://skypai0326.github.io/course-ntub-seo-ga4/ |
 > | `courses/make-ai-workflow/` | https://github.com/SKYPAI0326/course-make-ai-workflow | https://skypai0326.github.io/course-make-ai-workflow/ |
 > | `courses/office-ai-cases/` | https://github.com/SKYPAI0326/course-office-ai-cases | https://skypai0326.github.io/course-office-ai-cases/ |
+> | `courses/career-guidance/` | https://github.com/SKYPAI0326/course-career-guidance | https://skypai0326.github.io/course-career-guidance/ |
+> | `courses/gemini-ai/` | https://github.com/SKYPAI0326/course-gemini-ai | https://skypai0326.github.io/course-gemini-ai/ |
+> | `courses/acp-ae/` | https://github.com/SKYPAI0326/course-acp-ae | https://skypai0326.github.io/course-acp-ae/ |
+> | `courses/prompt-basic/` | https://github.com/SKYPAI0326/course-prompt-basic | https://skypai0326.github.io/course-prompt-basic/ |
 
 
 本檔適用於整個 repository；`courses/AGENTS.md` 與各子目錄的 `AGENTS.md` 仍須接續載入。
