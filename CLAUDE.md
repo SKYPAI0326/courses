@@ -36,6 +36,8 @@
 > | `courses/ai-workshop/` | https://github.com/SKYPAI0326/course-ai-workshop | https://skypai0326.github.io/course-ai-workshop/ |
 > | `courses/codex-basic/` | https://github.com/SKYPAI0326/course-codex-basic | https://skypai0326.github.io/course-codex-basic/ |
 > | `courses/admin-ai-assistant/` | https://github.com/SKYPAI0326/course-admin-ai-assistant | https://skypai0326.github.io/course-admin-ai-assistant/ |
+> | `courses/personal-automation/` | https://github.com/SKYPAI0326/course-personal-automation | https://skypai0326.github.io/course-personal-automation/ |
+> | `courses/sql-server-instructor-training/` | https://github.com/SKYPAI0326/course-sql-server-instructor-training | https://skypai0326.github.io/course-sql-server-instructor-training/ |
 
 
 ---
