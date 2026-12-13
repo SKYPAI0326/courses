@@ -16,6 +16,11 @@
 > | `courses/digital-marketing-70h/` | https://github.com/SKYPAI0326/course-digital-marketing-70h | https://skypai0326.github.io/course-digital-marketing-70h/ |
 > | `courses/line-stickers/` | https://github.com/SKYPAI0326/course-line-stickers | https://skypai0326.github.io/course-line-stickers/ |
 > | `courses/office-ai/` | https://github.com/SKYPAI0326/course-office-ai | https://skypai0326.github.io/course-office-ai/ |
+> | `courses/digital-content-growth-126h/` | https://github.com/SKYPAI0326/course-digital-content-growth-126h | https://skypai0326.github.io/course-digital-content-growth-126h/ |
+> | `courses/n8n/` | https://github.com/SKYPAI0326/course-n8n | https://skypai0326.github.io/course-n8n/ |
+> | `courses/gemini-notebooklm-workshop/` | https://github.com/SKYPAI0326/course-gemini-notebooklm-workshop | https://skypai0326.github.io/course-gemini-notebooklm-workshop/ |
+> | `courses/gen-ai-140h/` | https://github.com/SKYPAI0326/course-gen-ai-140h | https://skypai0326.github.io/course-gen-ai-140h/ |
+> | `courses/simple-ai/` | https://github.com/SKYPAI0326/course-simple-ai | https://skypai0326.github.io/course-simple-ai/ |
 
 
 ---
