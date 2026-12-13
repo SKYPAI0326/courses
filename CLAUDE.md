@@ -38,6 +38,12 @@
 > | `courses/admin-ai-assistant/` | https://github.com/SKYPAI0326/course-admin-ai-assistant | https://skypai0326.github.io/course-admin-ai-assistant/ |
 > | `courses/personal-automation/` | https://github.com/SKYPAI0326/course-personal-automation | https://skypai0326.github.io/course-personal-automation/ |
 > | `courses/sql-server-instructor-training/` | https://github.com/SKYPAI0326/course-sql-server-instructor-training | https://skypai0326.github.io/course-sql-server-instructor-training/ |
+> | `courses/ACP Firefly/` | https://github.com/SKYPAI0326/course-acp-firefly | （無 Pages／Private） |
+> | `courses/ai-dataanalytics/` | https://github.com/SKYPAI0326/course-ai-dataanalytics | （無 Pages） |
+> | `courses/accounting-function-lab/` | https://github.com/SKYPAI0326/course-accounting-function-lab | （無 Pages） |
+> | `courses/ai-901-exam-prep/` | https://github.com/SKYPAI0326/course-ai-901-exam-prep | （無 Pages） |
+> | `courses/course-manager/` | https://github.com/SKYPAI0326/tool-course-manager | （無 Pages／Private） |
+> | `courses/output/` | https://github.com/SKYPAI0326/archive-courses-output | （無 Pages／Private） |
 
 
 ---
