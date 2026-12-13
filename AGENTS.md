@@ -21,6 +21,11 @@
 > | `courses/gemini-notebooklm-workshop/` | https://github.com/SKYPAI0326/course-gemini-notebooklm-workshop | https://skypai0326.github.io/course-gemini-notebooklm-workshop/ |
 > | `courses/gen-ai-140h/` | https://github.com/SKYPAI0326/course-gen-ai-140h | https://skypai0326.github.io/course-gen-ai-140h/ |
 > | `courses/simple-ai/` | https://github.com/SKYPAI0326/course-simple-ai | https://skypai0326.github.io/course-simple-ai/ |
+> | `courses/ccs-foundations/` | https://github.com/SKYPAI0326/course-ccs-foundations | https://skypai0326.github.io/course-ccs-foundations/ |
+> | `courses/career-pivot-mid/` | https://github.com/SKYPAI0326/course-career-pivot-mid | https://skypai0326.github.io/course-career-pivot-mid/ |
+> | `courses/ntub-seo-ga4/` | https://github.com/SKYPAI0326/course-ntub-seo-ga4 | https://skypai0326.github.io/course-ntub-seo-ga4/ |
+> | `courses/make-ai-workflow/` | https://github.com/SKYPAI0326/course-make-ai-workflow | https://skypai0326.github.io/course-make-ai-workflow/ |
+> | `courses/office-ai-cases/` | https://github.com/SKYPAI0326/course-office-ai-cases | https://skypai0326.github.io/course-office-ai-cases/ |
 
 
 本檔適用於整個 repository；`courses/AGENTS.md` 與各子目錄的 `AGENTS.md` 仍須接續載入。
