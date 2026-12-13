@@ -2,9 +2,20 @@
 
 由 course-manager PDF 登錄產生。狀態為最後登錄／提升時的紀錄；取用前以 `status` 重新檢查來源。
 
-登錄時間：2026-11-04T09:37:45.891259+08:00
+登錄時間：2026-11-14T08:17:50.400701+08:00
 
 UNVERIFIED 表示來源一致性尚未驗證；檔案存在不代表已與網頁同步。
+
+## acp-ae
+
+| 講義 | 來源狀態 | 來源類型 |
+| --- | --- | --- |
+| [ACP-AE-CH1-1-專案一-成果展Logo開場.pdf](acp-ae/ACP-AE-CH1-1-%E5%B0%88%E6%A1%88%E4%B8%80-%E6%88%90%E6%9E%9C%E5%B1%95Logo%E9%96%8B%E5%A0%B4.pdf) | CURRENT | confirmed-html-recipe |
+| [ACP-AE-CH1-2-專案二-直式限時動態廣告.pdf](acp-ae/ACP-AE-CH1-2-%E5%B0%88%E6%A1%88%E4%BA%8C-%E7%9B%B4%E5%BC%8F%E9%99%90%E6%99%82%E5%8B%95%E6%85%8B%E5%BB%A3%E5%91%8A.pdf) | CURRENT | confirmed-html-recipe |
+| [ACP-AE-CH1-3-專案三-精華重播片段.pdf](acp-ae/ACP-AE-CH1-3-%E5%B0%88%E6%A1%88%E4%B8%89-%E7%B2%BE%E8%8F%AF%E9%87%8D%E6%92%AD%E7%89%87%E6%AE%B5.pdf) | CURRENT | confirmed-html-recipe |
+| [ACP-AE-CH1-4-專案四-3D開場與成果展總片.pdf](acp-ae/ACP-AE-CH1-4-%E5%B0%88%E6%A1%88%E5%9B%9B-3D%E9%96%8B%E5%A0%B4%E8%88%87%E6%88%90%E6%9E%9C%E5%B1%95%E7%B8%BD%E7%89%87.pdf) | CURRENT | confirmed-html-recipe |
+| [ACP-AE-Part1-理解軟體與完成基礎作品-四個專案總冊.pdf](acp-ae/ACP-AE-Part1-%E7%90%86%E8%A7%A3%E8%BB%9F%E9%AB%94%E8%88%87%E5%AE%8C%E6%88%90%E5%9F%BA%E7%A4%8E%E4%BD%9C%E5%93%81-%E5%9B%9B%E5%80%8B%E5%B0%88%E6%A1%88%E7%B8%BD%E5%86%8A.pdf) | CURRENT | confirmed-html-recipe |
+| [ACP-AE-補充講義-After-Effects介面與功能入門.pdf](acp-ae/ACP-AE-%E8%A3%9C%E5%85%85%E8%AC%9B%E7%BE%A9-After-Effects%E4%BB%8B%E9%9D%A2%E8%88%87%E5%8A%9F%E8%83%BD%E5%85%A5%E9%96%80.pdf) | CURRENT | confirmed-html-recipe |
 
 ## acp-pr
 
@@ -101,3 +112,4 @@ UNVERIFIED 表示來源一致性尚未驗證；檔案存在不代表已與網頁
 | 講義 | 來源狀態 | 來源類型 |
 | --- | --- | --- |
 | [ACCESSIBLE-GUIDE.pdf](universal-portfolio-builder/ACCESSIBLE-GUIDE.pdf) | UNVERIFIED | pdf-only |
+
