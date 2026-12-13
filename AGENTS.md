@@ -11,6 +11,11 @@
 > | `courses/canva-video-teaching/` | https://github.com/SKYPAI0326/course-canva-video-teaching | https://skypai0326.github.io/course-canva-video-teaching/ |
 > | `courses/uiux-designer/` | https://github.com/SKYPAI0326/course-uiux-designer | https://skypai0326.github.io/course-uiux-designer/ |
 > | `courses/acp-pr/` | https://github.com/SKYPAI0326/course-acp-pr | https://skypai0326.github.io/course-acp-pr/ |
+> | `courses/ai-beginner-practical/` | https://github.com/SKYPAI0326/course-ai-beginner-practical | https://skypai0326.github.io/course-ai-beginner-practical/ |
+> | `courses/gen-ai-36h/` | https://github.com/SKYPAI0326/course-gen-ai-36h | https://skypai0326.github.io/course-gen-ai-36h/ |
+> | `courses/digital-marketing-70h/` | https://github.com/SKYPAI0326/course-digital-marketing-70h | https://skypai0326.github.io/course-digital-marketing-70h/ |
+> | `courses/line-stickers/` | https://github.com/SKYPAI0326/course-line-stickers | https://skypai0326.github.io/course-line-stickers/ |
+> | `courses/office-ai/` | https://github.com/SKYPAI0326/course-office-ai | https://skypai0326.github.io/course-office-ai/ |
 
 
 本檔適用於整個 repository；`courses/AGENTS.md` 與各子目錄的 `AGENTS.md` 仍須接續載入。
