@@ -9,3 +9,5 @@
 1. **禁止在此目錄修改教材或覆蓋轉址 HTML**。
 2. 請切換至新倉庫目錄進行開發：`git clone https://github.com/SKYPAI0326/course-canva-video-teaching.git`。
 3. 若本機舊 `courses` 目錄尚有未提交／未推送的新增或修改檔案，請先複製到新倉庫中對應位置再提交，切勿直接 `git pull` 覆蓋或强推回本倉庫。
+
+4. 課程大綱（`_outlines/`）與教案（`_lessons/canva-video-teaching/`）亦已一併遷入新倉庫，原位置僅留指向說明。
