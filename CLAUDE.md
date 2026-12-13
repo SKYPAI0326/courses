@@ -197,3 +197,8 @@ python3 docs/lint-page.py --changed       # 只查 git staged 檔
 - 程式碼直接給，不需要解釋每一行（除非我問）
 - 若需說明，三句話以內
 - 若有多個選項，列出最多兩個並說明差異
+
+## 內部教案與規劃文件位址（2026-12-14 公私分離）
+- 本課程講師教案（`_lessons/`）與內部品質關卡／規劃文件已於 `2026-12-14` 依公私分離原則遷入私有倉庫：
+  - https://github.com/SKYPAI0326/private-course-lessons/tree/main/courses
+- 公開倉僅保留學員講義頁面、公開資源與 `_outlines/` 大綱。
