@@ -1,5 +1,18 @@
 # 弄一下工作室 — 課程網頁專案規範
 
+> ## ⚠️ 已拆倉課程（禁止在此倉庫修改，請改開獨立新倉）
+>
+> 以下課程已依「做法 1」獨立拆倉，本倉庫 `courses/<slug>/` 內現僅保留**極輕量靜態轉址空殼**（及少數防直連下載檔）。
+> **嚴禁在本倉庫修改或覆蓋以下目錄內的 HTML**：若本機仍有未推送改動，**切勿直接 `git pull` 或強推覆寫**，請將改動搬移至對應新倉提交。
+>
+> | 舊路徑（僅轉址空殼） | 新獨立倉庫（SSOT） | 新站發布網址 |
+> | :--- | :--- | :--- |
+> | `courses/gen-image/` | https://github.com/SKYPAI0326/course-gen-image | https://skypai0326.github.io/course-gen-image/ |
+> | `courses/canva-video-teaching/` | https://github.com/SKYPAI0326/course-canva-video-teaching | https://skypai0326.github.io/course-canva-video-teaching/ |
+> | `courses/uiux-designer/` | https://github.com/SKYPAI0326/course-uiux-designer | https://skypai0326.github.io/course-uiux-designer/ |
+> | `courses/acp-pr/` | https://github.com/SKYPAI0326/course-acp-pr | https://skypai0326.github.io/course-acp-pr/ |
+
+
 ---
 
 ## ⚡ 頁面合規檢查（所有 HTML 檢查/修正先讀這裡）

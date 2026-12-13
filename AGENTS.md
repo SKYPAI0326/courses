@@ -1,5 +1,18 @@
 # 課程專用網頁共用入口
 
+> ## ⚠️ 已拆倉課程（禁止在此倉庫修改，請改開獨立新倉）
+>
+> 以下課程已依「做法 1」獨立拆倉，本倉庫 `courses/<slug>/` 內現僅保留**極輕量靜態轉址空殼**（及少數防直連下載檔）。
+> **嚴禁在本倉庫修改或覆蓋以下目錄內的 HTML**：若本機仍有未推送改動，**切勿直接 `git pull` 或強推覆寫**，請將改動搬移至對應新倉提交。
+>
+> | 舊路徑（僅轉址空殼） | 新獨立倉庫（SSOT） | 新站發布網址 |
+> | :--- | :--- | :--- |
+> | `courses/gen-image/` | https://github.com/SKYPAI0326/course-gen-image | https://skypai0326.github.io/course-gen-image/ |
+> | `courses/canva-video-teaching/` | https://github.com/SKYPAI0326/course-canva-video-teaching | https://skypai0326.github.io/course-canva-video-teaching/ |
+> | `courses/uiux-designer/` | https://github.com/SKYPAI0326/course-uiux-designer | https://skypai0326.github.io/course-uiux-designer/ |
+> | `courses/acp-pr/` | https://github.com/SKYPAI0326/course-acp-pr | https://skypai0326.github.io/course-acp-pr/ |
+
+
 本檔適用於整個 repository；`courses/AGENTS.md` 與各子目錄的 `AGENTS.md` 仍須接續載入。
 
 - 錯誤與學員卡關先依 `_規範/飛輪規則.md` 開頭的「分流」處理；設計或修改課程前、課程任務結束時，依同檔的知識庫日誌說明查詢與記錄。
