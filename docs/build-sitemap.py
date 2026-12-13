@@ -16,7 +16,7 @@ import re
 import subprocess
 from datetime import date
 from pathlib import Path
-from course_paths import clean_git_environment, is_public_html, iter_public_html
+from course_paths import clean_git_environment, is_public_html, is_redirect_stub, iter_public_html
 
 ROOT = Path(__file__).resolve().parent.parent
 COURSES_DIR = ROOT / "courses"
@@ -116,6 +116,8 @@ def collect_pages():
             if should_ignore(html):
                 continue
             if is_gated(html):
+                continue
+            if is_redirect_stub(html):
                 continue
             # The Pages project base is `/courses`; keep the repository's
             # `courses/` directory in the suffix so links resolve to the files.

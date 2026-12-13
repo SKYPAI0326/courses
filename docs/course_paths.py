@@ -4,6 +4,7 @@ Underscore *directories* are internal except public _assets. Filenames such
 as _unlock.html are not internal. This is scan policy, not an access control.
 """
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -98,3 +99,22 @@ def is_explicit_lint_target(path, root=ROOT):
     return (path.suffix.lower() == ".html"
             and not any(p.startswith(".") or p in EXCLUDED
                         for p in (*relative.parts[:-1], *lexical.parts[:-1])))
+
+
+_REDIRECT_REFRESH_RE = re.compile(
+    r'<meta\b[^>]*\bhttp-equiv\s*=\s*["\']refresh["\']', re.IGNORECASE
+)
+_REDIRECT_NOINDEX_RE = re.compile(
+    r'<meta\b(?=[^>]*\bname\s*=\s*["\']robots["\'])'
+    r'(?=[^>]*\bcontent\s*=\s*["\'][^"\']*\bnoindex\b)[^>]*>',
+    re.IGNORECASE,
+)
+
+
+def is_redirect_stub(path) -> bool:
+    """Return True for lightweight static migration redirect stubs."""
+    try:
+        head = Path(path).read_text(encoding="utf-8", errors="ignore")[:2048]
+    except OSError:
+        return False
+    return bool(_REDIRECT_REFRESH_RE.search(head) and _REDIRECT_NOINDEX_RE.search(head))

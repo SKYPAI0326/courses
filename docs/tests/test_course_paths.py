@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "docs")]
-from course_paths import clean_git_environment, is_public_html, iter_public_html
+from course_paths import clean_git_environment, is_public_html, is_redirect_stub, iter_public_html
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -151,6 +151,41 @@ class ScopeTests(unittest.TestCase):
         lint.ROOT = self.root
         args = SimpleNamespace(all=False, changed=False, paths=["_規範/template.html", "courses/.worktrees/demo/CH1.html"])
         self.assertEqual(lint.collect_files(args), [self.root / "_規範/template.html"])
+
+    def test_redirect_stubs_excluded_from_search_and_sitemap(self):
+        import json
+        normal = self.root / "courses/demo/CH1.html"
+        normal.write_text("<title>正常講義</title><body><p>content</p></body>", encoding="utf-8")
+        stub = self.root / "courses/migrated/index.html"
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        stub.write_text(
+            '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8">'
+            '<title>課程已搬遷</title>'
+            '<meta http-equiv="refresh" content="0; url=https://skypai0326.github.io/course-migrated/index.html">'
+            '<meta name="robots" content="noindex, follow">'
+            '</head><body></body></html>',
+            encoding="utf-8",
+        )
+        self.assertTrue(is_redirect_stub(stub))
+        self.assertFalse(is_redirect_stub(normal))
+
+        sitemap = load("stub_sitemap", ROOT / "docs/build-sitemap.py")
+        sitemap.ROOT = self.root
+        sitemap.COURSES_DIR = self.root / "courses"
+        sitemap._GIT_LASTMOD_BY_PATH = None
+        sitemap_urls = {rel for rel, _, _ in sitemap.collect_pages()}
+        self.assertIn("courses/demo/CH1.html", sitemap_urls)
+        self.assertNotIn("courses/migrated/index.html", sitemap_urls)
+
+        search = load("stub_search", ROOT / "docs/build-search-index.py")
+        search.ROOT = self.root
+        search.COURSES_DIR = self.root / "courses"
+        search.OUT = self.root / "search-index.json"
+        search.main()
+        search_entries = json.loads((self.root / "search-index.json").read_text(encoding="utf-8"))
+        search_urls = {entry["url"] for entry in search_entries}
+        self.assertIn("courses/demo/CH1.html", search_urls)
+        self.assertNotIn("courses/migrated/index.html", search_urls)
 
 if __name__ == "__main__":
     unittest.main()

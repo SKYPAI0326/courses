@@ -16,7 +16,7 @@ import json
 import re
 from html import unescape
 from pathlib import Path
-from course_paths import is_public_html, iter_public_html
+from course_paths import is_public_html, is_redirect_stub, iter_public_html
 
 ROOT = Path(__file__).resolve().parent.parent
 COURSES_DIR = ROOT / "courses"
@@ -125,6 +125,8 @@ def main():
         label = COURSE_LABEL.get(slug, slug)
         for html in sorted(iter_public_html(course_dir, ROOT)):
             if should_ignore(html):
+                continue
+            if is_redirect_stub(html):
                 continue
             rel = html.relative_to(ROOT).as_posix()
             ex = extract(html)

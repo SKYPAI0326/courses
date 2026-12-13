@@ -10,8 +10,13 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VERIFIER = REPO_ROOT / "courses/gen-image/_tools/verify-image-refresh.py"
+MIGRATED_MARKER = REPO_ROOT / "courses/gen-image/MIGRATED.md"
 
 
+@unittest.skipIf(
+    MIGRATED_MARKER.exists(),
+    "courses/gen-image has migrated to SKYPAI0326/course-gen-image",
+)
 class GenImageRefreshVerifierTest(unittest.TestCase):
     def test_accepts_valid_post_migration_versioned_assets(self) -> None:
         """Valid post-migration SVGs must pass the current manifest gate."""
