@@ -33,6 +33,9 @@
 > | `courses/ntub-gtm-adtech/` | https://github.com/SKYPAI0326/course-ntub-gtm-adtech | https://skypai0326.github.io/course-ntub-gtm-adtech/ |
 > | `courses/gtm/` | https://github.com/SKYPAI0326/course-gtm | https://skypai0326.github.io/course-gtm/ |
 > | `courses/ipas-ai-beginner/` | https://github.com/SKYPAI0326/course-ipas-ai-beginner | https://skypai0326.github.io/course-ipas-ai-beginner/ |
+> | `courses/ai-workshop/` | https://github.com/SKYPAI0326/course-ai-workshop | https://skypai0326.github.io/course-ai-workshop/ |
+> | `courses/codex-basic/` | https://github.com/SKYPAI0326/course-codex-basic | https://skypai0326.github.io/course-codex-basic/ |
+> | `courses/admin-ai-assistant/` | https://github.com/SKYPAI0326/course-admin-ai-assistant | https://skypai0326.github.io/course-admin-ai-assistant/ |
 
 
 本檔適用於整個 repository；`courses/AGENTS.md` 與各子目錄的 `AGENTS.md` 仍須接續載入。
