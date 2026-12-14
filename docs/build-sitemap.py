@@ -21,7 +21,7 @@ from course_paths import clean_git_environment, is_public_html, is_redirect_stub
 ROOT = Path(__file__).resolve().parent.parent
 COURSES_DIR = ROOT / "courses"
 OUT = ROOT / "sitemap.xml"
-BASE_URL = "https://skypai0326.github.io/courses"
+BASE_URL = "https://learn.mrpaistudio.com"
 
 # 頁型 → 優先度對照（GitHub Pages 搜尋權重參考）
 PRIORITY = {
