@@ -128,6 +128,14 @@ def extract_title_desc(html: str) -> tuple[str, str]:
     return title, desc
 
 
+def should_ignore(path: Path) -> bool:
+    return not is_public_html(path, ROOT)
+
+
+def extract(path: Path) -> tuple[str, str]:
+    return extract_title_desc(path.read_text(encoding="utf-8", errors="ignore"))
+
+
 def root_entry() -> list[dict]:
     root_index = ROOT / "index.html"
     if not root_index.exists():
@@ -344,13 +352,13 @@ def run_cross_repo(owner: str, workers: int) -> tuple[list[dict], list[dict]]:
     return entries, directory
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build search-index.json (local or cross-repo).")
     parser.add_argument("--cross-repo", action="store_true", help="Scan all public course-* repos via GitHub API")
     parser.add_argument("--local-only", action="store_true", help="Scan local courses/ directory only")
     parser.add_argument("--owner", default="SKYPAI0326", help="GitHub owner for --cross-repo")
     parser.add_argument("--workers", type=int, default=16, help="Concurrent HTTP workers")
-    args = parser.parse_args()
+    args = parser.parse_args(["--local-only"] if argv is None else argv)
 
     if args.cross_repo and args.local_only:
         print("✖ --cross-repo 與 --local-only 互斥", file=sys.stderr)
@@ -400,4 +408,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
