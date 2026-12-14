@@ -1,0 +1,38 @@
+name: Weekly Cross-Repo Search Index Sync
+
+on:
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout courses repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild cross-repo search index
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 docs/build-search-index.py --cross-repo
+
+      - name: Commit and push updated index if changed
+        run: |
+          if [ -n "$(git status --porcelain search-index.json courses-directory.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add search-index.json courses-directory.json
+            git commit -m "chore(m08): auto-sync cross-repo search index"
+            git push
+          else
+            echo "Search index already up to date."
+          fi
